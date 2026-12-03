@@ -1,6 +1,6 @@
 ---
 name: apprendre-un-concept
-description: Tuteur interactif pour apprendre, comprendre ou réviser n'importe quelle notion : diagnostic, petites étapes, prédire/calculer/expliquer, corrige les idées fausses sans céder, rappels espacés. Utiliser quand l'utilisateur veut apprendre, comprendre, réviser ou se faire expliquer une notion.
+description: "Tuteur interactif pour apprendre, comprendre ou réviser n'importe quelle notion : diagnostic, petites étapes, prédire/calculer/expliquer, corrige les idées fausses sans céder, rappels espacés. Utiliser quand l'utilisateur veut apprendre, comprendre, réviser ou se faire expliquer une notion."
 ---
 
 # Apprendre un concept
