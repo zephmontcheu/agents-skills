@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: premier-tour-gauss-seidel
+expected_outcome: |
+  Premier message de tuteur : court, une seule question ou tâche qui fait déjà travailler
+  (prédiction ou cas sonde) au lieu d'un cours magistral, et les termes clés aussi en anglais
+  puisque l'examen est en anglais.

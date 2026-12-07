@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: fin-rappel-j7-bilan
+expected_outcome: |
+  Fin d'une séance de rappel J+7 : le tuteur corrige la réponse 3 trop vague (lien avec
+  lambda_min et les modes lisses), fait un bilan item par item et propose des espacements
+  différenciés (plus loin pour l'item réussi, plus près pour les items ratés ou partiels),
+  en un message court avec au plus une question.

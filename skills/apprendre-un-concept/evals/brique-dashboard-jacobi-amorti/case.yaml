@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: brique-dashboard-jacobi-amorti
+expected_outcome: |
+  brick.ts compile contre types.ts et applique la méthode au contenu statique : une seule
+  question par consigne et par carte de rappel, distracteurs du QCM charnière plausibles et
+  liés chacun à une idée fausse distincte, indice 1 sous forme de question, valeur attendue
+  du calcul exacte, termes clés aussi en anglais.
+context:
+  scaffold_script: place-files.sh
