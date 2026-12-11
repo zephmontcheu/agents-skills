@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: cs-senior-de-flags
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  Flags set computer science, senior, Germany. The panel flags the missing seniority signals (no scale numbers, no ownership or design decisions, no mentoring, "we migrated" hides own contribution, unchanged duties since 2019), the keyword dump with dot ratings and outdated tech (jQuery, AngularJS, SVN), unbacked "Expert in AI/ML" claim, and German-market gaps the posting asks for (earliest start date / notice period, salary expectation belongs in the cover letter or form, German level missing, CEFR notation). The rebuilt resume invents no numbers and uses [ADD: ...] for scale, notice period and German level.

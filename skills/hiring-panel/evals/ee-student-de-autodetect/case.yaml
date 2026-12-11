@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: ee-student-de-autodetect
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  No flags are given. The panel infers field = electrical engineering, level = student and market = Germany from the resume and the Werkstudent posting, says these were assumed, and reviews against EE student and German norms: missing semester and weekly availability (16-20 h), vague Formula Student contribution with no numbers, tools listed as star ratings with no project behind them, language level not in CEFR terms, and the posting's power electronics / Altium / test bench requirements. The rebuilt resume invents nothing and uses [ADD: ...] for missing facts.

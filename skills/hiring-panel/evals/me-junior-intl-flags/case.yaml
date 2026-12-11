@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: me-junior-intl-flags
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  Flags set mechanical engineering, junior, international (US posting). The panel flags German-CV habits that hurt in the US (photo, date of birth, nationality, marital status, signature line), education and a long thesis paragraph sitting above two years of work experience, duty-style bullets with no results, a tool laundry list (CATIA, NX, Creo, Inventor...) with GD&T, DFMEA and tolerance stack-ups claimed but never shown in a bullet, and missing US work-authorization information. The rebuilt resume is one page, puts experience first, drops personal data, invents no numbers and uses [ADD: ...] where results are missing.
