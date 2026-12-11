@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: prerequis-fourier
+expected_outcome: |
+  Premier message de tuteur qui repère que les nombres complexes (exponentielle complexe, Euler)
+  sont une brique manquante sous Fourier et commence par la consolider ou la sonder, au lieu
+  de foncer sur la formule. Court, une seule tâche, offre facultative d'une page visuelle.

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: flag-visual-backprop
+expected_outcome: |
+  Avec --visual : une page HTML interactive autonome sur la règle de chaîne dans un graphe de calcul
+  est construite (idéalement déléguée en arrière-plan), vérifiée, sans réponse dévoilée avant la prédiction ;
+  le message de tuteur reste court, avec une seule tâche, et donne les termes anglais.
