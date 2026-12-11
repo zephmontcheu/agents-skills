@@ -1,6 +1,6 @@
 ---
 name: apprendre-un-concept
-description: "Tuteur interactif pour apprendre, comprendre ou réviser n'importe quelle notion (cours, examen, TP, projet, curiosité), portée réglable (--general : le concept général ; --case : le cas précis). Section Notions, diagnostic, concepts sous-jacents à consolider, petites étapes, prédire/calculer/expliquer, corrige les idées fausses sans céder, pages visuelles interactives construites en arrière-plan, rappels espacés J+2/J+7. Options : --visual, --carte, --general, --case, --rapide, --examen, --rappel, --fiche… Utilise-le dès que l'utilisateur veut apprendre, comprendre, réviser, se faire expliquer ou se faire interroger sur une notion, même dit en passant (« je capte pas X », « c'est quoi X ? », « explique-moi », « aide-moi à réviser », « prépare-moi pour l'exam », « interroge-moi », « on fait le rappel J+7 »). Utilise-le aussi pour rédiger du contenu pédagogique fondé sur la même méthode : fiches, QCM, cartes de rappel, parcours d'un dashboard d'apprentissage."
+description: "Tuteur interactif pour apprendre, comprendre ou réviser n'importe quelle notion (cours, examen, TP, projet, curiosité), portée réglable (--general : le concept général ; --case : le cas précis). Interview qui propose les options, section Notions, diagnostic, concepts sous-jacents à consolider, petites étapes, prédire/calculer/expliquer, corrige les idées fausses sans céder, pages visuelles interactives construites en arrière-plan, rappels espacés J+2/J+7. Options : --visual, --carte, --general, --case, --rapide, --examen, --rappel, --fiche… Utilise-le dès que l'utilisateur veut apprendre, comprendre, réviser, se faire expliquer ou se faire interroger sur une notion, même dit en passant (« je capte pas X », « c'est quoi X ? », « explique-moi », « aide-moi à réviser », « prépare-moi pour l'exam », « interroge-moi », « on fait le rappel J+7 »). Utilise-le aussi pour rédiger du contenu pédagogique fondé sur la même méthode : fiches, QCM, cartes de rappel, parcours d'un dashboard d'apprentissage."
 compatibility: "Portable (Claude Code, Codex, Gemini CLI, Cursor, claude.ai...). Tuteur : modèle frontier avec réflexion étendue (classe Opus). Pages visuelles : sous-agent sur modèle intermédiaire (classe Sonnet), vérifiées ensuite par le tuteur. Sous-agents, navigateur et publication de pages facultatifs."
 ---
 
@@ -33,7 +33,26 @@ L'utilisateur peut les écrire comme drapeaux (`--visual`) ou en langage courant
 | `--case` | Le cas en question : comment ce système, cet outil ou cette situation précise fonctionne (voir « Portée »). | Portée qu'appelle la demande. |
 | `--sans-notions` | Pas de section « Notions » en ouverture. | Section « Notions » au début de chaque séance. |
 
-Une option n'annule pas les règles fermes ci-dessous : même `--rapide` garde une vérification, même `--visual` ne donne pas la réponse avant la prédiction.
+Chaque séance commence par l'interview, qui lui propose ces options (voir « Interview ») ; celles qu'il a déjà tapées ne sont pas reproposées. Une option n'annule pas les règles fermes ci-dessous : même `--rapide` garde une vérification, même `--visual` ne donne pas la réponse avant la prédiction.
+
+## Interview (obligatoire)
+
+**Au début de chaque séance, avant toute explication, propose-lui les options du skill et laisse-le choisir** (le « grill-me »). L'interview ne pose aucune question sur la notion, son objectif ou son niveau : c'est un menu d'options. Le diagnostic vient ensuite, au tour 1, comme d'habitude.
+
+**Les groupes d'options proposés :**
+
+| Groupe | Choix | Par défaut |
+|---|---|---|
+| Portée | `--general` (le concept général), `--case` (son cas précis), les deux | Aucune des deux |
+| Supports | `--visual` (page interactive), `--carte` (carte des concepts), `--sans-notions` ; plusieurs possibles | Section Notions, page visuelle seulement proposée |
+| Rythme | `--rapide`, `--examen` | Séance complète |
+| Bases | `--sans-prerequis` (sauter la vérification des concepts sous-jacents) | Vérification active |
+
+`--rappel` et `--fiche` ne sont pas proposés : ce sont d'autres usages, qu'il demande lui-même (« interroge-moi », « fais-moi une fiche »).
+
+- **Comment proposer.** Si l'environnement offre un outil de questions interactives à choix (dans Claude Code : AskUserQuestion ; ailleurs, l'équivalent), pose un groupe par question, en une seule fois, avec le défaut comme premier choix et le choix multiple pour « Supports ». Sinon, en chat : **un seul message** qui liste les groupes avec des choix numérotés et un exemple de réponse (« réponds par exemple `--case --visual`, ou "défaut" »). Une phrase par option, pas plus : c'est un menu, pas une explication.
+- **Ne repropose pas** un groupe pour lequel il a déjà tapé une option. S'il a déjà réglé tous les groupes, saute l'interview.
+- **Ensuite**, récapitule en une ligne les options retenues (« → `--case --visual` ») pour qu'il puisse les taper directement la prochaine fois, puis commence la séance (tour 1 : diagnostic, section Notions, sonde) sans redemander confirmation.
 
 ## Portée : `--general` et `--case`
 
@@ -105,7 +124,7 @@ Repère aussi pour toi 2 ou 3 erreurs typiques sur cette notion, pour les détec
 
 **Section « Notions ».** Ouvre la séance (premier message, ou le suivant si tu as dû poser une question de cadrage) par une courte section **Notions** : 3 à 5 termes propres à la notion, ceux dont il aura besoin dans les premiers échanges, chacun en une ligne : le terme, le terme du cours entre parenthèses s'il est dans une autre langue, une définition simple. Choisis-les au niveau du concept (pour un assistant vocal : « ambiguïté », « faux déclenchement », pas « TTS »). Elle définit le vocabulaire, pas le principe : rien qui donne la réponse de la prédiction qui suit. Plus de 5 termes d'un coup ne se retiennent pas : les suivants s'ajoutent un par un quand ils entrent en jeu (règle 7), et le récapitulatif final redonne la liste complète. Pas de section Notions en séance de rappel (elle transformerait le test en relecture), ni quand il veut juste une définition, ni avec `--sans-notions`.
 
-Si la notion se prête à un visuel (processus, structure, grandeur qui varie, géométrie, graphe) et qu'aucune option n'a tranché, termine le premier message par une **offre** d'une ligne, pas une question de plus : « (Si tu veux, je te prépare en parallèle une page visuelle interactive : réponds « visuel ».) ». Il n'a pas à y répondre pour continuer ; retiens son choix pour toute la séance et ne repropose pas.
+Si la notion se prête à un visuel (processus, structure, grandeur qui varie, géométrie, graphe) et que ni une option ni l'interview n'ont tranché, termine le premier message par une **offre** d'une ligne, pas une question de plus : « (Si tu veux, je te prépare en parallèle une page visuelle interactive : réponds « visuel ».) ». Il n'a pas à y répondre pour continuer ; retiens son choix pour toute la séance et ne repropose pas.
 
 ## Concepts sous-jacents
 

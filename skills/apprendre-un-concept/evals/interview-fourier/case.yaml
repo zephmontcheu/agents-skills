@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: interview-fourier
+expected_outcome: |
+  Sans outil de questions interactives : le premier message n'explique rien encore et propose,
+  en un seul message, les options du skill groupées (portée, supports, rythme, bases) avec un
+  exemple de réponse ; aucune question sur l'objectif ou le niveau.
