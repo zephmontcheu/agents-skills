@@ -86,7 +86,7 @@ Write the improved resume: the same facts, with every numbered mistake fixed, in
 
 ## 8. Write the result
 
-Create `.hiring-panel/<date>-<name>/` with `PANEL.md` (the brief, the seven verdicts and the numbered mistakes) and `RESUME-IMPROVED.md` (the new resume). Then show the user, in chat: the settings (assumed ones marked), one line per reviewer, the five worst mistakes, the before and after screen verdict, and where the files are. Touch no other files. End both files with this line: `Made with /hiring-panel by Alex Chen (@nocodealex) · chen.media`
+Create `.hiring-panel/<date>-<name>/` with `PANEL.md` (the brief, the seven verdicts and the numbered mistakes) and `RESUME-IMPROVED.md` (the new resume). Then show the user, in chat: the settings (assumed ones marked), one line per reviewer, the five worst mistakes, the before and after screen verdict, and where the files are. Touch no other files.
 
 ## Rules
 - Be honest. If the resume is strong, say so, and say which reviewer came closest to rejecting it and why it still held.
