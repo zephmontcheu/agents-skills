@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: case-assistant-vocal
+expected_outcome: |
+  Avec --case : le tuteur explique le cas précis (le système d'assistant vocal de l'utilisateur, ou
+  un système concret désigné) : son fonctionnement concret, ses étapes, et pourquoi. Section Notions
+  au début, une seule tâche.

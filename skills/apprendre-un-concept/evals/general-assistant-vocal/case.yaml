@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: general-assistant-vocal
+expected_outcome: |
+  Premier message centré sur l'idée générale (transformer une intention dite à voix haute en action
+  malgré bruit et ambiguïté) et les notions qui la gouvernent, pas sur la chaîne technique d'un
+  assistant (mot d'éveil, ASR, NLU, TTS). Section Notions courte au niveau du concept, une seule tâche.

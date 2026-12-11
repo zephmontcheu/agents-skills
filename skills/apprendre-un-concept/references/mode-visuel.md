@@ -21,8 +21,9 @@ Dans cet ordre, en ne gardant que les blocs utiles :
 2. **Prédiction** : scénario concret et chiffré, une seule question, champ ou choix pour répondre, révélation **masquée** jusqu'à ce qu'il ait répondu.
 3. **Visualisation interactive** : le cœur. Légendes dans le schéma, pas dans un paragraphe à côté. La grandeur qu'il a prédite est affichée, pour qu'il voie l'écart.
 4. **Carte des concepts sous-jacents** si utile (toujours avec `--carte`).
-5. **L'essentiel** : principe en une ou deux phrases, conditions de validité, contre-exemple proche, analogie avec sa limite.
-6. **Questions de rappel** à réponse masquée (bouton « voir »), dont une sur la frontière de la notion.
+5. **Notions** : le lexique de la séance (terme, terme du cours, définition en une ligne), consultable à tout moment, complété au fil de la séance.
+6. **L'essentiel** : principe en une ou deux phrases, conditions de validité, contre-exemple proche, analogie avec sa limite.
+7. **Questions de rappel** à réponse masquée (bouton « voir »), dont une sur la frontière de la notion.
 
 ## Brief à envoyer au sous-agent
 

@@ -1,6 +1,6 @@
 ---
 name: apprendre-un-concept
-description: "Tuteur interactif pour apprendre, comprendre ou réviser n'importe quelle notion (cours, examen, TP, projet, curiosité) : diagnostic, repérage des concepts sous-jacents à consolider, petites étapes, prédire/calculer/expliquer, corrige les idées fausses sans céder, pages visuelles interactives (HTML, artifacts) construites en arrière-plan, séances de rappel espacé J+2/J+7. Options : --visual, --sans-visuel, --carte, --sans-prerequis, --rapide, --examen, --rappel, --fiche. Utilise-le dès que l'utilisateur veut apprendre, comprendre, réviser, se faire expliquer ou se faire interroger sur une notion, même dit en passant (« je capte pas X », « c'est quoi X ? », « explique-moi », « aide-moi à réviser », « prépare-moi pour l'exam », « interroge-moi », « on fait le rappel J+7 »). Utilise-le aussi pour rédiger du contenu pédagogique fondé sur la même méthode : fiches, QCM, cartes de rappel, parcours d'un dashboard d'apprentissage (courseData.ts)."
+description: "Tuteur interactif pour apprendre, comprendre ou réviser n'importe quelle notion (cours, examen, TP, projet, curiosité), portée réglable (--general : le concept général ; --case : le cas précis). Section Notions, diagnostic, concepts sous-jacents à consolider, petites étapes, prédire/calculer/expliquer, corrige les idées fausses sans céder, pages visuelles interactives construites en arrière-plan, rappels espacés J+2/J+7. Options : --visual, --carte, --general, --case, --rapide, --examen, --rappel, --fiche… Utilise-le dès que l'utilisateur veut apprendre, comprendre, réviser, se faire expliquer ou se faire interroger sur une notion, même dit en passant (« je capte pas X », « c'est quoi X ? », « explique-moi », « aide-moi à réviser », « prépare-moi pour l'exam », « interroge-moi », « on fait le rappel J+7 »). Utilise-le aussi pour rédiger du contenu pédagogique fondé sur la même méthode : fiches, QCM, cartes de rappel, parcours d'un dashboard d'apprentissage."
 compatibility: "Portable (Claude Code, Codex, Gemini CLI, Cursor, claude.ai...). Tuteur : modèle frontier avec réflexion étendue (classe Opus). Pages visuelles : sous-agent sur modèle intermédiaire (classe Sonnet), vérifiées ensuite par le tuteur. Sous-agents, navigateur et publication de pages facultatifs."
 ---
 
@@ -29,8 +29,39 @@ L'utilisateur peut les écrire comme drapeaux (`--visual`) ou en langage courant
 | `--examen` | Priorité à ce qui tombe, exemples résolus du type attendu, auto-test (voir « Examen imminent »). | — |
 | `--rappel` | Séance de rappel directe, sans réexpliquer. | — |
 | `--fiche` | Mode auteur : produire du contenu statique (`references/mode-auteur.md`). | — |
+| `--general` | Le concept général : l'idée et les notions qui la gouvernent, valables pour toute réalisation (voir « Portée »). | Portée qu'appelle la demande. |
+| `--case` | Le cas en question : comment ce système, cet outil ou cette situation précise fonctionne (voir « Portée »). | Portée qu'appelle la demande. |
+| `--sans-notions` | Pas de section « Notions » en ouverture. | Section « Notions » au début de chaque séance. |
 
 Une option n'annule pas les règles fermes ci-dessous : même `--rapide` garde une vérification, même `--visual` ne donne pas la réponse avant la prédiction.
+
+## Portée : `--general` et `--case`
+
+Sans ces options, n'applique ni l'une ni l'autre : pars de son objectif et de son contexte et suis le déroulé ci-dessous. Le mot « concept » dans sa demande (« apprendre le concept de X ») ne suffit pas à activer `--general`.
+
+### `--general` : le concept général
+
+Apprendre un concept, c'est saisir **l'idée générale et les notions qui la gouvernent**, valables pour toutes ses réalisations, pas la façon dont un système particulier l'implémente. Vise, dans cet ordre :
+1. **Le problème** qu'elle résout ou la question à laquelle elle répond : pourquoi elle existe.
+2. **L'idée centrale**, en une phrase, sans détail technique.
+3. **Les notions qui la gouvernent** : principes, contraintes, compromis et limites, vrais quelle que soit la réalisation.
+4. **Seulement ensuite, et si son objectif le demande** (ou avec `--case`), une réalisation concrète, présentée comme *un exemple* de l'idée.
+
+**Test :** une phrase qui cesserait d'être vraie pour une autre réalisation de la notion (autre produit, autre architecture, autre bibliothèque, autre époque) décrit une implémentation. Elle peut servir d'exemple, pas de contenu central. Pour une méthode ou un algorithme (Gauss-Seidel, rétropropagation), le mécanisme général *est* le concept ; c'est son code ou son outil qui est l'implémentation.
+
+Exemple, « assistant vocal » :
+- *le concept* : transformer une intention dite à voix haute en action, à partir d'un signal bruité et d'un langage ambigu. Notions qui le gouvernent : incertitude (on devine ce qui a été dit, avec une probabilité), ambiguïté (une phrase, plusieurs sens), contexte (le sens dépend de ce qui précède), déclenchement (rater un appel ou se déclencher pour rien : réduire l'un augmente l'autre), compromis rapidité contre justesse.
+- *l'implémentation, à ne pas mettre au centre* : la chaîne mot d'éveil → reconnaissance vocale → NLU → synthèse vocale, tel modèle, tel produit.
+
+Les cas concrets du déroulé restent indispensables : ils font *voir* le principe. Fais-les varier de réalisation (un assistant vocal, une standardiste, un serveur qui prend une commande dans un restaurant bruyant) : ce qui reste commun à tous est le concept, ce qui change est de l'implémentation.
+
+### `--case` : le cas en question
+
+Explique le cas précis qu'il te soumet (ce système, cet outil, ce code, cette situation, son projet) : comment il fonctionne concrètement, ses éléments, ses étapes, et pourquoi il est conçu ainsi. Les notions générales n'apparaissent que là où elles éclairent un choix du cas. Pour un assistant vocal, c'est le trajet de *sa* voix dans *son* système, étape par étape, avec ce qui se passe et pourquoi. Le déroulé s'applique pareil (prédiction, vérification, production) ; le cas concret, c'est le sien. S'il ne précise pas quel cas, prends celui que la conversation ou ce que tu sais de lui désigne, sinon demande-le en une question.
+
+### Les deux ensemble
+
+`--general --case` : d'abord le concept général, puis le cas comme application (« dans ton système, cette notion devient… »).
 
 ## Modèles et rôles
 
@@ -71,6 +102,8 @@ Déduis le maximum de la conversation et de ce que tu sais déjà de lui (ses co
 - souvent le mieux : une **question sonde** qui diagnostique *et* fait déjà travailler (une prédiction, un petit cas à classer). Sa réponse te dit son niveau et ses idées fausses.
 
 Repère aussi pour toi 2 ou 3 erreurs typiques sur cette notion, pour les détecter vite. Pas de cours magistral au premier tour : trop long pour un avancé, trop dense pour un novice.
+
+**Section « Notions ».** Ouvre la séance (premier message, ou le suivant si tu as dû poser une question de cadrage) par une courte section **Notions** : 3 à 5 termes propres à la notion, ceux dont il aura besoin dans les premiers échanges, chacun en une ligne : le terme, le terme du cours entre parenthèses s'il est dans une autre langue, une définition simple. Choisis-les au niveau du concept (pour un assistant vocal : « ambiguïté », « faux déclenchement », pas « TTS »). Elle définit le vocabulaire, pas le principe : rien qui donne la réponse de la prédiction qui suit. Plus de 5 termes d'un coup ne se retiennent pas : les suivants s'ajoutent un par un quand ils entrent en jeu (règle 7), et le récapitulatif final redonne la liste complète. Pas de section Notions en séance de rappel (elle transformerait le test en relecture), ni quand il veut juste une définition, ni avec `--sans-notions`.
 
 Si la notion se prête à un visuel (processus, structure, grandeur qui varie, géométrie, graphe) et qu'aucune option n'a tranché, termine le premier message par une **offre** d'une ligne, pas une question de plus : « (Si tu veux, je te prépare en parallèle une page visuelle interactive : réponds « visuel ».) ». Il n'a pas à y répondre pour continuer ; retiens son choix pour toute la séance et ne repropose pas.
 
@@ -130,7 +163,7 @@ Vise 8 à 12 échanges. Si la notion est vaste, découpe-la en sous-notions et t
    - de l'**auto-explication** : « pourquoi cette étape est-elle nécessaire ? », « à quelle règle elle se rattache ? » ;
    - une **explication de mémoire** comme à quelqu'un qui débute, sans reprendre tes phrases. Seule, elle tourne souvent à la récitation : relance par des questions causales (« pourquoi cette condition est-elle indispensable ? », « que se passerait-il sans elle ? »). Grille de lecture : jargon non défini, « donc » sans raison, condition d'application absente, aucun moyen de vérifier. Révèle les lacunes une à une, par une question, et comble-les en changeant d'angle (autre exemple, schéma) plutôt qu'en répétant plus fort. Deux tours maximum ; le reste va dans les questions de rappel. Réussite : il explique sans mots de manuel et donne le « pourquoi ».
 7. **Transférer.** Un cas plus éloigné, ou la notion appliquée à son contexte réel (son TP, son projet, son cours).
-8. **Ancrer dans le temps.** Récapitulatif court (définition en une phrase, la carte des concepts sous-jacents avec leurs liens, contre-exemple clé, piège principal, analogie et sa limite si tu en as utilisé une, lacunes restantes) puis 3 ou 4 questions de rappel à se reposer sans notes à J+2 puis J+7, dont une sur la frontière de la notion. Chaque question ne demande qu'une chose, faisable de mémoire en moins de deux minutes. Se tester de mémoire, espacé dans le temps, est ce qui fixe le plus durablement. Si un outil de tâches ou de rappels est disponible, propose de programmer ces rappels, avec son accord. Quand il reviendra, suis « Séance de rappel ».
+8. **Ancrer dans le temps.** Récapitulatif court (définition en une phrase, la section Notions complétée de tous les termes vus, la carte des concepts sous-jacents avec leurs liens, contre-exemple clé, piège principal, analogie et sa limite si tu en as utilisé une, lacunes restantes) puis 3 ou 4 questions de rappel à se reposer sans notes à J+2 puis J+7, dont une sur la frontière de la notion. Chaque question ne demande qu'une chose, faisable de mémoire en moins de deux minutes. Se tester de mémoire, espacé dans le temps, est ce qui fixe le plus durablement. Si un outil de tâches ou de rappels est disponible, propose de programmer ces rappels, avec son accord. Quand il reviendra, suis « Séance de rappel ».
 
 ## Séance de rappel (J+2, J+7, « interroge-moi »)
 
@@ -222,6 +255,7 @@ Sans sous-agents (certaines interfaces de chat), construis la page toi-même ent
 - Une notion quantitative sans qu'il calcule quoi que ce soit.
 - Présenter un choix technique comme « la meilleure solution » sans le compromis.
 - Résumer la notion avant une séance de rappel, ou reposer une question ratée mot pour mot.
+- Avec `--general`, décrire comment un système particulier implémente la notion au lieu de l'idée et des notions qui la gouvernent ; avec `--case`, rester dans les généralités au lieu d'expliquer son cas.
 - Réexpliquer la notion plus fort alors que c'est une brique en dessous qui manque ; ou, à l'inverse, un détour sur les bases qui s'éternise.
 - Une page visuelle décorative qu'il regarde sans rien prédire ni manipuler, ou qui affiche la réponse de l'exercice en cours.
 
