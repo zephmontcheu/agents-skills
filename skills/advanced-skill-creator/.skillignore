@@ -1,0 +1,13 @@
+# Exclude dev files, test suites, workspaces, and hidden state
+tests/
+fixtures/
+evals/
+*-workspace/
+pyproject.toml
+uv.lock
+.python-version
+*.skill
+.DS_Store
+__pycache__/
+*.pyc
+node_modules/
