@@ -1,7 +1,7 @@
 ---
 name: hiring-panel
 description: >-
-  Run a resume past a hiring panel of seven Claudes that try to reject it, tuned to the field (electrical, mechanical or software / computer science), the career level (student: internship, working student / Werkstudent, thesis; junior; senior) and the market (Germany/DACH or international), then rebuild it with every mistake fixed. Use when the user types /hiring-panel followed by a resume (a file path or pasted text), optionally with --field ee|me|cs, --level student|junior|senior, --market de|intl and a job posting, or asks to run the hiring panel on a resume, CV or Lebenslauf.
+  Run a resume past a hiring panel of seven independent reviewers that try to reject it, tuned to the field (electrical, mechanical or software / computer science), the career level (student: internship, working student / Werkstudent, thesis; junior; senior) and the market (Germany/DACH or international), then rebuild it with every mistake fixed. Use when the user invokes hiring-panel (/hiring-panel, $hiring-panel or by name) with a resume (a file path or pasted text), optionally with --field ee|me|cs, --level student|junior|senior, --market de|intl and a job posting, or asks to run the hiring panel on a resume, CV or Lebenslauf.
 argument-hint: "[--field ee|me|cs] [--level student|junior|senior] [--market de|intl] <resume file or text> [job posting or role]"
 license: MIT
 metadata:
@@ -10,15 +10,15 @@ metadata:
   version: "2.0.0"
 ---
 
-# /hiring-panel
+# hiring-panel
 
-The user gives you a resume after `/hiring-panel`, optionally with flags and a job posting. You run seven reviewers against it, each judging through the lens of the target field, level and market, then rebuild the resume with every mistake fixed. Never flatter the resume.
+The user gives you a resume when invoking this skill (`/hiring-panel`, `$hiring-panel` or in plain words, depending on the agent), optionally with flags and a job posting. You run seven reviewers against it, each judging through the lens of the target field, level and market, then rebuild the resume with every mistake fixed. Never flatter the resume.
 
 The flags exist because applications fail for different reasons. A Werkstudent application in power electronics dies on missing weekly hours and a vague Formula Student line. A senior backend resume in Berlin dies on "worked on microservices" with no scale or ownership. A junior mechanical engineer applying in Texas loses points for a photo and a date of birth. A generic panel misses the reasons that decide these applications. The reference files hold the researched criteria, and every reviewer judges against them.
 
 ## 1. Read the arguments
 
-Flags can appear anywhere, as `--field ee` or `--field=ee`. Everything that is not a flag is the resume: a file path (read it; PDF is fine) or pasted text, followed by the job posting or the role if given.
+Flags can appear anywhere, as `--field ee` or `--field=ee`. Everything that is not a flag is the resume: a file path (read it; for a PDF your tools cannot open, extract the text first, e.g. with `pdftotext -layout`, or ask for pasted text) or pasted text, followed by the job posting or the role if given.
 
 | Flag | Values | Also accept |
 |---|---|---|
@@ -26,12 +26,12 @@ Flags can appear anywhere, as `--field ee` or `--field=ee`. Everything that is n
 | `--level` | `student`, `junior`, `senior` | intern, internship, praktikum, werkstudent, working-student, thesis → student; graduate, new-grad, entry → junior; experienced, lead, staff, principal, manager → senior |
 | `--market` | `de`, `intl` | germany, dach, austria, switzerland → de; international → intl; `us` or `uk` → intl for that country |
 
-Infer any flag that was not given, and label it "assumed" with a one-line reason:
-- **market**: a posting in German, a German, Austrian or Swiss location, "(m/w/d)" or "Werkstudent" means `de`. A US or UK location means `intl`. With no posting, use the resume's address and language.
-- **level**: an internship, working student or thesis posting, or a candidate still enrolled with no full-time job after their degree, means `student`. Up to about 3 years of full-time work after the degree means `junior`; more means `senior`. Judge against the level of the job. If the person sits at a different level (a senior applying for a junior role), say so.
-- **field**: the posting's discipline first, then the degree.
+**Enforce flag selection (`grill-me` style):** Do not silently assume missing flags. Whenever `--field`, `--level`, or `--market` is not explicitly provided, interview the user **one question at a time** (using `ask_question` when available, otherwise a single direct question per turn) before building the brief. Use the heuristics below to pick the most likely value and present it first as `(Recommended)` so the user can confirm or override:
+- **market**: a posting in German, a German, Austrian or Swiss location, "(m/w/d)" or "Werkstudent" points to `de`. A US or UK location points to `intl`. With no posting, check the resume's address and language.
+- **level**: an internship, working student or thesis posting, or a candidate still enrolled with no full-time job after their degree, points to `student`. Up to about 3 years of full-time work after the degree points to `junior`; more points to `senior`. Judge against the level of the job; if the person sits at a different level (a senior applying for a junior role), note that in the question or brief.
+- **field**: check the posting's discipline first, then the degree (`ee`, `me`, `cs`, `ee + me` for mechatronics, or **Other / none of these** to run without a field pack).
 
-If the field is none of ee, me or cs, run the panel without a field pack (level and market still apply) and say so. If there is no role at all, ask ONE question first: what job are you applying for? Then continue. Use only what is in the resume and what the user told you. Never invent employers, titles, dates, numbers or skills.
+If the user chooses a field other than `ee`, `me` or `cs`, run the panel without a field pack (level and market still apply) and say so. If there is no role or job posting at all, ask what job they are applying for in the same sequential interview before continuing. Only if running in a non-interactive environment where user questions are not possible, fall back to the inferred values and label each `"assumed"` with a one-line reason. Use only what is in the resume and what the user told you. Never invent employers, titles, dates, numbers or skills.
 
 ## 2. Build the brief
 
@@ -50,6 +50,15 @@ From them, write a BRIEF of about 40 lines at most:
 
 Every sub-agent receives this brief. It is what turns seven generic opinions into a specialist panel, so keep it concrete (tool names, numbers, conventions) rather than general advice. Reviewers cite check IDs, which lets you merge their findings and drop the ones the research does not support.
 
+## How to run the reviewers
+
+The reviewers must not see each other's notes. Use the first option your environment supports:
+1. **Sub-agents** (any tool that starts a separate agent or task with a fresh context): one per reviewer, the five readers in parallel if possible.
+2. **A non-interactive CLI** (the one you are running in, started once per reviewer with only that reviewer's inputs). The resume is personal data: never send it to a different provider or service than the one the user is already using.
+3. **Neither**: play the reviewers yourself, one at a time. Finish and write down each verdict before starting the next, and do not revise it afterwards. Tell the user the reviews were not isolated, so agreement between reviewers means less.
+
+Below, "start a sub-agent" means whichever of these applies.
+
 ## 3. The automated screen
 
 Start one sub-agent: the screening step between "apply" and a human reading. Give it the resume, the job and the brief. Applicant tracking systems rarely reject a resume for its layout. They mis-parse it, and the automatic rejections come from knock-out questions and missing must-haves. So it checks, in this order:
@@ -66,7 +75,7 @@ Start one sub-agent with the resume, the job and the brief: the person who decid
 
 ## 5. Five readers, alone
 
-Start five sub-agents at once (one message, five calls). Give each ONLY the resume, the job, the brief and ONE reader from the column for this level. Nobody sees anybody else's notes. Each answers in under 120 words: HIRE, MAYBE or PASS, the one line that hurt most (quoted), and two more problems, each tied to a brief item where one applies.
+Start five sub-agents at once (in parallel where your environment allows it, otherwise one after another). Give each ONLY the resume, the job, the brief and ONE reader from the column for this level. Nobody sees anybody else's notes. Each answers in under 120 words: HIRE, MAYBE or PASS, the one line that hurt most (quoted), and two more problems, each tied to a brief item where one applies.
 
 | # | student | junior | senior |
 |---|---|---|---|
