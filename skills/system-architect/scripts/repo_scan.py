@@ -1,4 +1,4 @@
-"""Stack detection for system-architect (`arch_cli.py scan`) and the package catalog behind it."""
+"""Stack detection for system-architect (`arch_cli.py scan`), its package catalog, and safe repo paths."""
 
 from __future__ import annotations
 
@@ -174,6 +174,27 @@ JAVA_MANIFESTS = {"pom.xml", "build.gradle", "build.gradle.kts", "libs.versions.
 MANIFESTS = JAVA_MANIFESTS | {
     "package.json", "pnpm-workspace.yaml", "pyproject.toml", "requirements.txt", "go.mod", "Cargo.toml",
 }
+
+
+def checked_path(root: Path, raw: str | Path, allow_outside: bool = False) -> Path:
+    """Absolute path to write at, refusing symlinks.
+
+    A cloned repo could ship `docs/` or `index.md` as a link to a file outside the project;
+    following it would write there.
+    """
+    root = root.resolve()
+    path = Path(os.path.normpath(root / raw))
+    if path.is_relative_to(root):
+        parts = path.relative_to(root).parts
+        to_check = [root.joinpath(*parts[: i + 1]) for i in range(len(parts))]
+    elif allow_outside:  # an explicit path chosen by the caller: only its last two levels are ours to judge
+        to_check = [path.parent, path]
+    else:
+        raise ValueError(f"Refusing to write outside {root}: {path}")
+    for part in to_check:
+        if part.is_symlink():
+            raise ValueError(f"Refusing to write through symlink {part}")
+    return path
 
 
 def _walk_files(root: Path, max_depth: int | None = None) -> list[Path]:

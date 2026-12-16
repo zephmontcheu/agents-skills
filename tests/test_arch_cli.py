@@ -688,5 +688,34 @@ class TestReviewerCoverage(unittest.TestCase):
                 self.assertEqual(defined - assigned, set())
 
 
+class TestWritesStayInsideTheRepo(unittest.TestCase):
+    """A cloned repo may ship symlinks that point at files such as ~/.bashrc."""
+
+    def assert_refused(self, prepare, adr_rel_dir: str = "docs/architecture/ADRs") -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo, outside = Path(tmp) / "repo", Path(tmp) / "outside"
+            repo.mkdir()
+            write_files(outside, {"victim.txt": "original"})
+            prepare(repo, outside)
+            with self.assertRaises(ValueError):
+                arch_cli.cmd_adr_new(repo, "Test", adr_rel_dir=adr_rel_dir)
+            self.assertEqual([p.name for p in outside.rglob("*")], ["victim.txt"])
+            self.assertEqual((outside / "victim.txt").read_text(encoding="utf-8"), "original")
+            self.assertEqual(list(repo.rglob("0001-*.md")), [])
+
+    def test_index_symlink_is_refused(self) -> None:
+        def prepare(repo: Path, outside: Path) -> None:
+            (repo / "docs/architecture").mkdir(parents=True)
+            (repo / "docs/architecture/index.md").symlink_to(outside / "victim.txt")
+
+        self.assert_refused(prepare)
+
+    def test_symlinked_folder_is_refused(self) -> None:
+        self.assert_refused(lambda repo, outside: (repo / "docs").symlink_to(outside))
+
+    def test_folder_outside_the_target_is_refused(self) -> None:
+        self.assert_refused(lambda repo, outside: None, adr_rel_dir="../outside")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

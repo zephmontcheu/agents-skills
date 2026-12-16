@@ -698,6 +698,7 @@
     const SESSION = __SESSION_JSON__;
     const INITIAL_STATE = __INITIAL_STATE_JSON__;
     const STATIC_MODE = Boolean(window.__STATIC_MODE__ || INITIAL_STATE.static_mode);
+    const TOKEN = new URLSearchParams(window.location.search).get("token") || "";
     const SVG_NS = "http://www.w3.org/2000/svg";
 
     const state = {
@@ -1017,7 +1018,7 @@
       try {
         const res = await fetch("/api/save", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "X-Wizard-Token": TOKEN },
           body: JSON.stringify(buildPayload("in_progress")),
         });
         statusEl.textContent = res.ok ? "Saved" : "Error";
@@ -1036,7 +1037,7 @@
       try {
         const res = await fetch("/api/complete", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "X-Wizard-Token": TOKEN },
           body: JSON.stringify(buildPayload("completed")),
         });
         if (res.ok) {

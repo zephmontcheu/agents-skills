@@ -27,7 +27,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # also works when loaded by file path
 
 from boundary_check import cmd_boundary_check  # noqa: E402
-from repo_scan import cmd_scan  # noqa: E402
+from repo_scan import checked_path, cmd_scan  # noqa: E402
 
 REQUIRED_ADR_HEADINGS = [
     ("Context", r"\bcontext\b"),
@@ -187,7 +187,8 @@ def cmd_adr_new(
     dry_run: bool = False,
 ) -> dict[str, Any]:
     target = target.resolve()
-    adr_dir = (target / adr_rel_dir).resolve()
+    adr_dir = checked_path(target, adr_rel_dir)
+    index_path = checked_path(target, _index_path(adr_dir))
     existing_ids: list[int] = []
     if adr_dir.is_dir():
         for f in adr_dir.glob("[0-9][0-9][0-9][0-9]-*.md"):
@@ -211,10 +212,10 @@ def cmd_adr_new(
         .replace("{{DATE}}", today)
     )
 
-    index_path = _index_path(adr_dir)
     if not dry_run:
         adr_dir.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(content, encoding="utf-8")
+        with out_path.open("x", encoding="utf-8") as handle:  # "x" never follows or overwrites a link
+            handle.write(content)
         index_path = _update_adr_index(adr_dir)
 
     return {

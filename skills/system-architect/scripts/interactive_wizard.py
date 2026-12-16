@@ -16,15 +16,22 @@ import argparse
 import datetime as dt
 import functools
 import hashlib
+import hmac
 import http.server
 import json
 import os
+import secrets
 import subprocess
 import sys
 import threading
+import urllib.parse
 import webbrowser
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # also works when loaded by file path
+
+from repo_scan import checked_path, cmd_scan  # noqa: E402
 
 MAX_PAYLOAD_BYTES = 2_000_000
 
@@ -58,7 +65,9 @@ def render_wizard_html(
 def _atomic_write_json(path: Path, data: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = path.with_suffix(path.suffix + ".tmp")
-    tmp_path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp_path.unlink(missing_ok=True)  # a leftover, or a symlink planted at this predictable name
+    with tmp_path.open("x", encoding="utf-8") as handle:
+        handle.write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     tmp_path.replace(path)
 
 
@@ -149,6 +158,7 @@ class _WizardHandler(http.server.BaseHTTPRequestHandler):
         *args: Any,
         session: dict[str, Any],
         output_path: Path,
+        token: str,
         state_lock: threading.Lock,
         current_decisions: dict[str, Any],
         complete_event: threading.Event,
@@ -157,6 +167,7 @@ class _WizardHandler(http.server.BaseHTTPRequestHandler):
     ) -> None:
         self.session = session
         self.output_path = output_path
+        self.token = token
         self.state_lock = state_lock
         self.current_decisions = current_decisions
         self.complete_event = complete_event
@@ -176,10 +187,15 @@ class _WizardHandler(http.server.BaseHTTPRequestHandler):
         self._send_bytes(status, "application/json; charset=utf-8", json.dumps(payload).encode("utf-8"))
 
     def _is_own_page(self) -> bool:
-        """Reject other websites: the agent trusts what is saved here.
+        """Accept only the page opened from the printed URL: the agent trusts what is saved here.
 
-        The Host check stops DNS rebinding. A cross-site POST carries a foreign Origin.
+        The token keeps out other programs and users of this machine. The Host check stops DNS
+        rebinding, and a cross-site POST carries a foreign Origin.
         """
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        supplied = self.headers.get("X-Wizard-Token") or query.get("token", [""])[0]
+        if not hmac.compare_digest(supplied.encode("utf-8"), self.token.encode("utf-8")):
+            return False
         port = self.server.server_address[1]
         host = self.headers.get("Host", "")
         if host not in (f"127.0.0.1:{port}", f"localhost:{port}"):
@@ -191,7 +207,7 @@ class _WizardHandler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if not self._is_own_page():
-            self._send_json(403, {"error": "Forbidden"})
+            self._send_json(403, {"error": "Forbidden: open the full URL printed by the wizard"})
             return
         if self.path == "/" or self.path.startswith("/?"):
             with self.state_lock:
@@ -208,7 +224,7 @@ class _WizardHandler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         if not self._is_own_page():
-            self._send_json(403, {"error": "Forbidden"})
+            self._send_json(403, {"error": "Forbidden: open the full URL printed by the wizard"})
             return
         if self.path not in ("/api/save", "/api/complete"):
             self._send_json(404, {"error": "Not found"})
@@ -301,6 +317,7 @@ def _resume_or_start(session: dict[str, Any], output_path: Path) -> dict[str, An
 def start_wizard_server(
     session: dict[str, Any],
     output_path: Path,
+    token: str,
     port: int = 3120,
     serve_only: bool = False,
 ) -> tuple[http.server.HTTPServer, threading.Event, int]:
@@ -311,6 +328,7 @@ def start_wizard_server(
         _WizardHandler,
         session=session,
         output_path=output_path,
+        token=token,
         state_lock=state_lock,
         current_decisions=initial,
         complete_event=complete_event,
@@ -318,9 +336,9 @@ def start_wizard_server(
     )
 
     try:
-        server = http.server.HTTPServer(("127.0.0.1", port), handler_cls)
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler_cls)
     except OSError:
-        server = http.server.HTTPServer(("127.0.0.1", 0), handler_cls)
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler_cls)
 
     actual_port = int(server.server_address[1])
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -359,14 +377,7 @@ def _load_session_from_args(args: argparse.Namespace) -> dict[str, Any]:
     repo_summary: dict[str, Any] | None = None
     if args.target:
         try:
-            import importlib.util
-
-            cli_path = Path(__file__).resolve().parent / "arch_cli.py"
-            spec = importlib.util.spec_from_file_location("arch_cli", cli_path)
-            if spec and spec.loader:
-                mod = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(mod)
-                repo_summary = mod.cmd_scan(Path(args.target))
+            repo_summary = cmd_scan(Path(args.target))
         except Exception:
             repo_summary = None
 
@@ -412,20 +423,30 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if args.static:
-        out_html = Path(args.static).resolve()
+        try:
+            out_html = checked_path(Path.cwd(), args.static, allow_outside=True)
+        except ValueError as exc:
+            print(json.dumps({"error": str(exc)}), file=sys.stderr)
+            return 1
         out_html.parent.mkdir(parents=True, exist_ok=True)
         out_html.write_text(render_wizard_html(session, static_mode=True), encoding="utf-8")
         print(json.dumps({"static_html": str(out_html)}, indent=2))
         return 0
 
-    output_path = Path(args.output).resolve()
+    try:
+        output_path = checked_path(Path.cwd(), args.output, allow_outside=True)
+    except ValueError as exc:
+        print(json.dumps({"error": str(exc)}), file=sys.stderr)
+        return 1
+    token = secrets.token_urlsafe(32)
     server, complete_event, actual_port = start_wizard_server(
         session=session,
         output_path=output_path,
+        token=token,
         port=args.port,
         serve_only=args.serve_only,
     )
-    url = f"http://127.0.0.1:{actual_port}"
+    url = f"http://127.0.0.1:{actual_port}/?token={token}"
     print(json.dumps({"url": url, "output": str(output_path), "serve_only": args.serve_only}), flush=True)
 
     if not args.no_open:

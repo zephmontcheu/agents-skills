@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import socket
+import subprocess
+import sys
 import tempfile
 import unittest
 import urllib.error
@@ -21,6 +24,14 @@ SPEC = importlib.util.spec_from_file_location("interactive_wizard", WIZARD_PATH)
 assert SPEC is not None and SPEC.loader is not None
 wizard = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(wizard)
+
+TOKEN = "test-token"
+
+
+def build_opener() -> urllib.request.OpenerDirector:
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    opener.addheaders = [("X-Wizard-Token", TOKEN)]
+    return opener
 
 
 class TestInteractiveWizard(unittest.TestCase):
@@ -110,8 +121,8 @@ class TestInteractiveWizard(unittest.TestCase):
                 json.dumps({"status": "completed", "completed_at": "2026-01-01T00:00:00Z", "answers": {"door_type": "one_way"}}),
                 encoding="utf-8",
             )
-            server, _evt, port = wizard.start_wizard_server(loaded, out_path, port=0)
-            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            server, _evt, port = wizard.start_wizard_server(loaded, out_path, TOKEN, port=0)
+            opener = build_opener()
             try:
                 with opener.open(f"http://127.0.0.1:{port}/api/state") as resp:
                     st = json.loads(resp.read().decode("utf-8"))
@@ -149,11 +160,12 @@ class TestInteractiveWizard(unittest.TestCase):
             server, complete_event, port = wizard.start_wizard_server(
                 session=session,
                 output_path=out_path,
+                token=TOKEN,
                 port=0,
                 serve_only=False,
             )
             base_url = f"http://127.0.0.1:{port}"
-            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            opener = build_opener()
             try:
                 # 1. GET /
                 with opener.open(f"{base_url}/") as resp:
@@ -226,8 +238,8 @@ class RunningWizard:
     """A live wizard server on a free port, plus small HTTP helpers."""
 
     def __init__(self, session: dict, out_path: Path) -> None:
-        self.server, self.complete_event, self.port = wizard.start_wizard_server(session, out_path, port=0)
-        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        self.server, self.complete_event, self.port = wizard.start_wizard_server(session, out_path, TOKEN, port=0)
+        self.opener = build_opener()
 
     def __enter__(self) -> "RunningWizard":
         return self
@@ -341,8 +353,83 @@ class TestWizardRequestOrigin(unittest.TestCase):
                 status = self.wiz.request("/api/save", self.BODY, Host=host, Origin=f"http://{host}")[0]
                 self.assertEqual(status, 200)
 
+    def test_idle_connection_does_not_block_the_page(self) -> None:
+        # Chrome opens spare connections ahead of time and sends nothing on them.
+        with socket.create_connection(("127.0.0.1", self.wiz.port)):
+            with self.wiz.opener.open(f"http://127.0.0.1:{self.wiz.port}/", timeout=3) as resp:
+                self.assertEqual(resp.status, 200)
+
     def test_page_cannot_be_framed(self) -> None:
         self.assertIn("frame-ancestors 'none'", self.wiz.request("/")[2].get("Content-Security-Policy", ""))
+
+    def test_every_request_needs_the_secret_token(self) -> None:
+        for token in ("", "wrong"):
+            with self.subTest(token):
+                self.assert_rejected(X_Wizard_Token=token)
+                for path in ("/", "/?token=wrong", "/api/state"):
+                    status, body, _ = self.wiz.request(path, X_Wizard_Token=token)
+                    self.assertEqual(status, 403)
+                    self.assertNotIn(TOKEN, body)
+        self.assertEqual(self.wiz.request(f"/?token={TOKEN}", X_Wizard_Token="")[0], 200)
+
+
+class TestWizardCommand(unittest.TestCase):
+    """Runs the real command from inside a repo that may ship hostile symlinks."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo, self.outside = Path(tmp.name) / "repo", Path(tmp.name) / "outside"
+        self.repo.mkdir()
+        self.outside.mkdir()
+        self.victim = self.outside / "victim.txt"
+        self.victim.write_text("original", encoding="utf-8")
+
+    def start(self, *args: str) -> subprocess.Popen:
+        cmd = [sys.executable, str(WIZARD_PATH), "--preset", "decide", "--no-open", "--port", "0", "--timeout", "20", *args]
+        proc = subprocess.Popen(cmd, cwd=self.repo, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.addCleanup(proc.communicate)
+        self.addCleanup(proc.kill)
+        return proc
+
+    def assert_refused(self, *args: str) -> None:
+        proc = self.start(*args)
+        _, err = proc.communicate(timeout=10)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("symlink", err)
+        self.assertEqual([p.name for p in self.outside.iterdir()], ["victim.txt"])
+        self.assertEqual(self.victim.read_text(encoding="utf-8"), "original")
+
+    def test_printed_url_opens_the_wizard(self) -> None:
+        url = json.loads(self.start().stdout.readline())["url"]
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(url) as resp:
+            self.assertEqual(resp.status, 200)
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            opener.open(url.split("?")[0])
+        self.assertEqual(ctx.exception.code, 403)
+
+    def test_symlinked_output_file_is_refused(self) -> None:
+        (self.repo / ".architecture-wizard").mkdir()
+        (self.repo / ".architecture-wizard/decisions.json").symlink_to(self.victim)
+        self.assert_refused()
+        self.assert_refused("--output", str(self.repo / ".architecture-wizard/decisions.json"))
+
+    def test_symlinked_output_folder_is_refused(self) -> None:
+        (self.repo / ".architecture-wizard").symlink_to(self.outside)
+        self.assert_refused()
+
+    def test_symlinked_static_page_is_refused(self) -> None:
+        (self.repo / "wizard.html").symlink_to(self.victim)
+        self.assert_refused("--static", "wizard.html")
+
+    def test_symlinked_temporary_file_is_not_followed(self) -> None:
+        (self.repo / ".architecture-wizard").mkdir()
+        (self.repo / ".architecture-wizard/decisions.json.tmp").symlink_to(self.victim)
+        self.start().stdout.readline()
+        self.assertEqual(self.victim.read_text(encoding="utf-8"), "original")
+        saved = self.repo / ".architecture-wizard/decisions.json"
+        self.assertEqual(json.loads(saved.read_text(encoding="utf-8"))["status"], "in_progress")
 
 
 if __name__ == "__main__":
