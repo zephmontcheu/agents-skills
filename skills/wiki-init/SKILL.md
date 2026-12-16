@@ -15,7 +15,7 @@ Initializes a wiki vault on a target directory. The result is an operational vau
 - The user wants to transform a folder of documents into a queryable knowledge base.
 
 **When NOT to use:**
-- If `$T/log.md` and `$T/wiki/` already exist, it is an existing vault. Do not re-initialize. Suggest using `/wiki-scan` instead.
+- If `$T/log.md` and `$T/wiki/` already exist, it is an existing vault. Do not re-initialize. Suggest a scan instead: it finds what changed since the last update and is described under "Workflow: scan" in the vault's `AGENTS.md`.
 
 ## Quick Reference
 | Step | Action |
@@ -154,7 +154,7 @@ Do not declare completion without verifying:
 A vault that looks correct but isn't indexed by qmd is a dead vault.
 
 ## Common Mistakes
-- **Overwriting an existing vault**: A folder that already has a `log.md` and a `wiki/` folder is already a vault. Reinitializing it would overwrite all work. Solution: Always run the diagnostic, and use `/wiki-scan` instead.
+- **Overwriting an existing vault**: A folder that already has a `log.md` and a `wiki/` folder is already a vault. Reinitializing it would overwrite all work. Solution: Always run the diagnostic, and run the vault's scan workflow instead.
 - **Creating filler content**: Trying to initialize a wiki on an empty repo by generating fake articles. Solution: Explain to the user how to add real sources.
 - **Forgetting the qmd update**: The vault is created but the wiki is not queryable because indexing wasn't done. Solution: Always run `qmd update` after a modification.
 
@@ -162,7 +162,7 @@ A vault that looks correct but isn't indexed by qmd is a dead vault.
 
 | Excuse | Reality |
 |---|---|
-| "The wiki folder looks corrupted or incomplete, I'll recreate it from scratch." | Overwriting destroys past work. Use `/wiki-scan` or ask for explicit permission. |
+| "The wiki folder looks corrupted or incomplete, I'll recreate it from scratch." | Overwriting destroys past work. Run the vault's scan workflow or ask for explicit permission. |
 | "The project is empty, I'll generate some default concepts to show how it works." | Never fabricate fake content. An empty wiki must remain empty until external sources are added. |
 | "The repo is very standard, I'll decide the interview parameters myself to save time." | The user must choose the ingest style and domain. Always ask the 4 questions. |
 | "I validated the touch-list myself because it seems obvious." | The first ingest sets the long-term shape of the wiki. The user's approval is **mandatory**. |

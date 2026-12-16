@@ -1,58 +1,93 @@
 # agents-skills
 
-Skills that give any repository a shared foundation for AI coding agents: Claude Code, Codex, Cursor, Gemini CLI, Antigravity, Copilot, OpenCode, and others that read `AGENTS.md` and `.agents/`.
+Seven skills for AI coding agents. They work with Claude Code, Codex, Cursor, Gemini CLI, Antigravity, Copilot, OpenCode, and other agents that read `SKILL.md` folders.
+
+### Projects and code
 
 | Skill | What it does |
 |---|---|
-| [`project-agent-bootstrap`](skills/project-agent-bootstrap/SKILL.md) | Detects the stack (JS/TS, Python, Go, Rust, Java, C/C++, monorepos) and deploys `AGENTS.md`, `CLAUDE.md`, and `.agents/` rules, skills, and subagents: UI/UX browser testing for frontends, database-safety rules tailored to the ORM in use, wiki and knowledge-graph rules. Merges a legacy `.agent/` folder without losing anything. |
-| [`wiki-init`](skills/wiki-init/SKILL.md) | Creates an LLM-maintained project wiki (Obsidian vault + [qmd](https://www.npmjs.com/package/@tobilu/qmd) search) with a schema every agent reads, a task/anomaly backlog, and a first ingest of the existing docs. |
-| [`apprendre-un-concept`](skills/apprendre-un-concept/SKILL.md) | Interactive tutor (in French) to learn or revise any concept: diagnostic first, small steps, predict/compute/explain exercises, corrects misconceptions without giving in. Runs J+2/J+7 recall sessions with per-item spacing, gives technical terms in the exam's language, and has an authoring mode for static learning content (quizzes, recall cards, learning dashboards). Starts every session with a mandatory interview that offers the options (flags) for the learner to pick, opens with a short Notions glossary, has an adjustable scope (`--general` for the general concept, `--case` for the specific case, neither for the default), and checks the underlying concepts first (starts with the ones the learner says they don't get, gives one-line definitions for the rest), and builds interactive HTML pages in the background (`--visual`, `--carte`, `--rapide`, `--examen`…). Agent-agnostic: a frontier reasoning model tutors and verifies, a mid-tier model builds the pages. |
-| [`hiring-panel`](skills/hiring-panel/SKILL.md) | Runs a resume past a panel of seven independent reviewers that try to reject it, tuned to the field (electrical, mechanical, software), the level (student, junior, senior) and the market (Germany/DACH or international), then rebuilds it with every mistake fixed. Flags: `--field`, `--level`, `--market`, plus an optional job posting. Derived from [hiring-panel-skill](https://github.com/alexyc9381/hiring-panel-skill) by Alex Chen (MIT). |
-| [`planifier-taches`](skills/planifier-taches/SKILL.md) | Time blocking (in French): plans a day, a week or a deadline from a "second brain" task store into Google Calendar, protects private time, and writes nothing before you approve. Requires a `second-cerveau` MCP connector (not included) and a Google Calendar connector. |
-| [`advanced-skill-creator`](skills/advanced-skill-creator/SKILL.md) | Create, validate (`agentskills.io` strict & extended runtime primitives), security-audit, benchmark, and package agent skills across Claude Code (`claude`) and Antigravity CLI (`agy`). Includes multi-skill routing/collision evals, multi-turn evals, JSON-RPC 2.0 MCP test harness, CI non-regression gate, and PEP 723 `uv run` scripts. Derived from Anthropic's [`skill-creator`](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/skill-creator/skills/skill-creator) (Apache-2.0). |
-| [`system-architect`](skills/system-architect/SKILL.md) | Make proportional architecture decisions (Option A/B/C + 8 trade-off facets + ADRs), design system blueprints, and enforce build guardrails for Web/SaaS full-stack apps and AI/agent systems. Modes: `decide`, `blueprint`, `guard`; tiers: `mvp`, `growth`, `scale`; explanation levels: `--beginner`, `--medium`, `--expert`; plus `--interactive` (`--interactif`) step-by-step browser studio with live SVG schematics. Includes a stdlib-only CLI (`scan`, `adr-new`, `adr-check`, `boundary-check`), anchored Check IDs, and 3 isolated adversarial review lenses. |
+| [`project-agent-bootstrap`](skills/project-agent-bootstrap/SKILL.md) | Sets up a repository for AI agents. It detects the stack (JS/TS, Python, Go, Rust, Java, C/C++, monorepos) and adds `AGENTS.md`, `CLAUDE.md`, and matching rules and skills in `.agents/`. Existing files are never overwritten, and an old `.agent/` folder can be merged in. |
+| [`wiki-init`](skills/wiki-init/SKILL.md) | Creates a project wiki that agents keep up to date: an Obsidian vault with [`qmd`](https://www.npmjs.com/package/@tobilu/qmd) search, a backlog, and a first import of the existing docs. |
+| [`system-architect`](skills/system-architect/SKILL.md) | Helps with architecture decisions for web, SaaS, and AI projects: compares options and writes the decision record (ADR), designs a blueprint sized to the project, or reviews a design, PR, or codebase. |
+| [`advanced-skill-creator`](skills/advanced-skill-creator/SKILL.md) | Creates, checks, tests, and packages agent skills, with security audits and benchmarks on Claude Code and Antigravity CLI. |
+
+### Learning, work, and planning
+
+| Skill | What it does |
+|---|---|
+| [`apprendre-un-concept`](skills/apprendre-un-concept/SKILL.md) (in French) | Tutor for any concept. It finds out what you already know, moves in small steps with exercises, corrects misconceptions, and runs recall sessions after 2 and 7 days. It can also build interactive pages, study sheets, and quizzes. |
+| [`hiring-panel`](skills/hiring-panel/SKILL.md) | Seven independent reviewers try to reject your resume, then it is rebuilt with the mistakes fixed. Covers electrical, mechanical, and software roles, from student to senior, in Germany/DACH or internationally. |
+| [`planifier-taches`](skills/planifier-taches/SKILL.md) (in French) | Plans your day, week, or a deadline in Google Calendar from your task store, around your private time. It writes nothing before you approve. |
 
 ## Install
 
 With the [`skills`](https://github.com/vercel-labs/skills) CLI, which installs into the right folder for each agent:
 
 ```bash
-npx skills add zephmontcheu/agents-skills                                # pick skills and agents interactively
-npx skills add zephmontcheu/agents-skills --skill project-agent-bootstrap -g -a claude-code   # one skill, globally, for Claude Code
+npx skills add zephmontcheu/agents-skills                                              # choose skills and agents
+npx skills add zephmontcheu/agents-skills --skill system-architect -g -a claude-code   # one skill, for all your projects, in Claude Code
 ```
 
-Or by hand: copy `skills/<name>/` into your agent's skills folder, for example `~/.claude/skills/` (Claude Code, global) or `<project>/.agents/skills/` (Codex, Cursor, Gemini CLI, Antigravity).
+Run the same command again to get the latest version.
+
+Or by hand: copy `skills/<name>/` into your agent's skills folder, for example `~/.claude/skills/` (Claude Code, all projects) or `<project>/.agents/skills/` (Codex, Cursor, Gemini CLI, Antigravity).
 
 ## Use
 
-Ask your agent in plain words, for example:
+Ask in plain words. The agent picks the skill from your request:
 
-- "Set up this repo for AI coding agents."
-- "We have both a `.agent` and a `.agents` folder, clean it up without losing anything."
-- "Create a wiki for this project."
+| Skill | Example | Options |
+|---|---|---|
+| `project-agent-bootstrap` | "Set up this repo for AI coding agents." | |
+| `wiki-init` | "Create a wiki for this project." | |
+| `system-architect` | "Should we split billing into its own service? Write an ADR." | `--mode decide\|blueprint\|guard`, `--tier mvp\|growth\|scale`, `--domain saas\|ai\|both`, `--level beginner\|medium\|expert`, `--interactive` |
+| `advanced-skill-creator` | "Audit this skill and test whether it triggers correctly." | |
+| `apprendre-un-concept` | « Explique-moi la transformée de Fourier, j'ai un exam lundi. » | `--visual`, `--carte`, `--general`, `--case`, `--rapide`, `--examen`, `--rappel`, `--fiche`, and more |
+| `hiring-panel` | "Run the hiring panel on resume.pdf for this job posting." | `--field ee\|me\|cs`, `--level student\|junior\|senior`, `--market de\|intl` |
+| `planifier-taches` | « Planifie ma semaine. » | |
 
-`project-agent-bootstrap` inspects the repo, shows what it would install, scaffolds without overwriting existing files, fills in the project-specific parts of `AGENTS.md`/`CLAUDE.md` from the code, and verifies the result. Its CLI can also be run directly:
+Options are never required: the agent infers them, asks you, or uses a default.
+
+### Command-line tools
+
+Two skills include scripts you can also run yourself:
 
 ```bash
+# project-agent-bootstrap: see what it found, then preview the changes
 python3 skills/project-agent-bootstrap/scripts/bootstrap_cli.py inspect  --target path/to/repo
 python3 skills/project-agent-bootstrap/scripts/bootstrap_cli.py scaffold --target path/to/repo --dry-run
+
+# system-architect: find import cycles, domain leaks, and oversized files (JS/TS and Python)
+python3 skills/system-architect/scripts/arch_cli.py boundary-check --target path/to/repo
+python3 skills/system-architect/scripts/arch_cli.py boundary-check --target path/to/repo --changed-since origin/main   # only what a PR touches
 ```
+
+`system-architect --interactive` opens a local page where you go through the decisions one by one. It runs on your machine only, and the link it prints contains a private access code.
 
 ## Requirements
 
-- Python 3.9+ (standard library only) for the bootstrap CLI.
-- Optional: [`qmd`](https://www.npmjs.com/package/@tobilu/qmd) for the wiki (`npm install -g @tobilu/qmd`), [`graphify`](https://pypi.org/project/graphifyy/) for the code graph (`uv tool install graphifyy`), and [`ui-ux-pro-max`](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) for design suggestions in frontend projects. Modules whose tool is missing stay off unless forced.
+| Skill | Needs |
+|---|---|
+| `project-agent-bootstrap` | Python 3.9+. Optional: `qmd`, [`graphify`](https://pypi.org/project/graphifyy/) (`uv tool install graphifyy`) for a code graph, and [`ui-ux-pro-max`](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) for frontend design suggestions. |
+| `wiki-init` | [`qmd`](https://www.npmjs.com/package/@tobilu/qmd) (`npm install -g @tobilu/qmd`) |
+| `system-architect` | Python 3.10+ |
+| `advanced-skill-creator` | Python 3.10+ and [`uv`](https://docs.astral.sh/uv/). Benchmarks also need Claude Code (`claude`) or Antigravity CLI (`agy`). |
+| `planifier-taches` | A Google Calendar connector and a `second-cerveau` MCP connector (not included) |
+| `apprendre-un-concept`, `hiring-panel` | Nothing |
 
 ## Development
 
 ```bash
-python3 tests/test_bootstrap_cli.py          # CLI self-check
-python3 tests/test_arch_cli.py               # system-architect CLI self-check
-python3 tests/test_interactive_wizard.py     # system-architect interactive wizard self-check
+python3 tests/test_bootstrap_cli.py          # project-agent-bootstrap
+python3 tests/test_arch_cli.py               # system-architect: command-line tool
+python3 tests/test_interactive_wizard.py     # system-architect: interactive page
 ```
 
-Behavioural test cases for the skill live in `skills/project-agent-bootstrap/evals/` (the `claude plugin eval` layout).
+Tests of the agents' behaviour are in the `evals/` folder of each skill that has one. `project-agent-bootstrap`, `apprendre-un-concept`, and `hiring-panel` use the `claude plugin eval` layout.
 
 ## License
 
-MIT (see [`skills/advanced-skill-creator/LICENSE.txt`](skills/advanced-skill-creator/LICENSE.txt) for Apache-2.0 terms on `advanced-skill-creator`).
+MIT, with two skills based on other people's work:
+
+- `hiring-panel` is derived from [hiring-panel-skill](https://github.com/alexyc9381/hiring-panel-skill) by Alex Chen ([MIT](skills/hiring-panel/LICENSE)).
+- `advanced-skill-creator` is derived from Anthropic's [`skill-creator`](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/skill-creator/skills/skill-creator) ([Apache-2.0](skills/advanced-skill-creator/LICENSE.txt)).

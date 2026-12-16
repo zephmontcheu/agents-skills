@@ -2,7 +2,7 @@
 name: project-agent-bootstrap
 description: >-
   Bootstraps, audits, and syncs a repository's AI-agent foundation for any stack
-  (JS/TS, Python, Go, Rust, Java, monorepos): `AGENTS.md`, `CLAUDE.md`, and a
+  (JS/TS, Python, Go, Rust, Java, C/C++, monorepos): `AGENTS.md`, `CLAUDE.md`, and a
   shared `.agents/` folder (rules, skills, subagents, workflows) that Claude
   Code, Codex, Cursor, Gemini CLI, Antigravity and Copilot all pick up. Detects
   the stack and turns on matching modules: real-browser UI/UX testing for
