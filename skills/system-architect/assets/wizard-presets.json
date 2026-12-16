@@ -1,0 +1,2458 @@
+{
+  "presets": {
+    "blueprint": [
+      {
+        "id": "scope_tier",
+        "title": "Scope, Tier & Proportionality",
+        "badge": "MVP+",
+        "why_it_matters": "Match architectural ceremony to your stage so you don't over-engineer an MVP or under-spec a scale system.",
+        "mental_model": "A 2-person MVP needs a 1-page brief, 1-2 One-Way-Door ADRs, and a walking skeleton. Growth adds failure matrices and the 8-question ops gate; Scale adds tenancy isolation deep dives and 10x cost curves.",
+        "questions": [
+          {
+            "id": "target_tier",
+            "prompt": "Which proportionality tier fits this project right now?",
+            "type": "single",
+            "default": "",
+            "allow_custom": true,
+            "options": [
+              {
+                "value": "mvp",
+                "label": "MVP (1-page Brief + 1-2 ADRs + Walking Skeleton)",
+                "recommended": false,
+                "summary": "Pre-PMF or small team (1-5). Fast iteration, minimal infra.",
+                "deep_explanation": "Optimizes for shipping speed while locking down only true One-Way Doors (Postgres + RLS, managed auth, capability APIs). Skips distributed brokers and heavy ceremony.",
+                "when_to_choose": [
+                  "1-5 engineers",
+                  "Pre-PMF or < 1,000 customers",
+                  "Need end-to-end validation fast"
+                ],
+                "when_to_avoid": [
+                  "Strict enterprise compliance / multi-region SLAs",
+                  "High sustained write TPS"
+                ],
+                "concrete_example": "Deliverables: blueprint.md [MVP+ sections] + ADR-0001 (Topology) + Walking Skeleton",
+                "cost_profile": "1x: ~$25-60/mo managed PaaS + Postgres -> 10x: ~$150-300/mo",
+                "pros": [
+                  "Zero distributed sprawl",
+                  "Fastest time to first user"
+                ],
+                "cons": [
+                  "Deferred scale optimizations"
+                ]
+              },
+              {
+                "value": "growth",
+                "label": "Growth (Full Blueprint + Matrices + 8-Q Ops Gate)",
+                "recommended": false,
+                "summary": "Active revenue/users, team 5-20, production SaaS or AI.",
+                "deep_explanation": "Adds explicit Failure Modes & Degradation tables, the 8-question Operational Readiness Gate, Outbox/workflow durability, and per-tenant AI cost ceilings.",
+                "when_to_choose": [
+                  "5-20 engineers",
+                  "Paying B2B customers with SLA expectations",
+                  "Production AI workflows"
+                ],
+                "when_to_avoid": [
+                  "Weekend prototype"
+                ],
+                "concrete_example": "Deliverables: Full Blueprint + Failure Table + 8-Q Ops Gate + 3-lens guard review",
+                "cost_profile": "1x: ~$200/mo -> 10x: ~$1,200/mo with Redis, workflow engine, and LLM quotas",
+                "pros": [
+                  "Explicit failure & ops readiness",
+                  "Clear module boundaries"
+                ],
+                "cons": [
+                  "More upfront design review"
+                ]
+              },
+              {
+                "value": "scale",
+                "label": "Scale (Tenancy Deep Dive + 10x Cost Curves + Rollout Plan)",
+                "recommended": false,
+                "summary": "High throughput, compliance, or multi-team ownership.",
+                "deep_explanation": "Includes physical tenancy/isolation analysis, 10x DB connection & token cost modeling, canary/strangler-fig migration plans, and mandatory CI fitness functions.",
+                "when_to_choose": [
+                  "20+ engineers or multiple squads",
+                  "Enterprise SOC2/HIPAA/residency constraints"
+                ],
+                "when_to_avoid": [
+                  "Early-stage product still validating demand"
+                ],
+                "concrete_example": "Deliverables: Growth + Tenancy Isolation + 10x Capacity Curve + CI import-linter/dep-cruiser",
+                "cost_profile": "Modeled explicitly at 100 / 10k / 1M user & 10M / 100M row checkpoints.",
+                "pros": [
+                  "Full blast-radius & migration rigor"
+                ],
+                "cons": [
+                  "Highest design ceremony"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "topology",
+        "title": "Topology & Module Boundaries",
+        "badge": "One-Way Door",
+        "why_it_matters": "Keep domain logic independent of frameworks and ORMs so you can evolve without a rewrite.",
+        "mental_model": "Enforce inward dependencies (`UI/HTTP -> Application -> Domain <- Infrastructure`). Extract a separate service ONLY when >= 4 of 7 microservice criteria hold (deploy cadence, 10x scale skew, distinct team, incompatible runtime, compliance isolation, distinct SLA, blast-radius).",
+        "questions": [
+          {
+            "id": "topology_style",
+            "prompt": "Choose your application topology:",
+            "type": "single",
+            "default": "modular_monolith",
+            "allow_custom": true,
+            "options": [
+              {
+                "value": "modular_monolith",
+                "label": "Option A: Modular Monolith",
+                "recommended": true,
+                "summary": "Single deployable app with strict inward domain boundaries.",
+                "deep_explanation": "Modules (e.g. `projects/`, `billing/`, `auth/`) expose explicit application use cases and domain ports. Infrastructure adapters implement those ports; domain files never import Prisma, Drizzle, FastAPI, or Next.js.",
+                "when_to_choose": [
+                  "Team < 15 engineers",
+                  "Score < 4/7 on Microservice Extraction Gate",
+                  "Need local ACID transactions"
+                ],
+                "when_to_avoid": [
+                  "Strict regulatory physical separation",
+                  "Incompatible runtime cannot run as a separate worker"
+                ],
+                "concrete_example": "src/modules/billing/domain/ports.ts <- src/modules/billing/infra/stripe_adapter.ts",
+                "cost_profile": "1x: 1 deploy + 1 DB -> 10x: vertical + read replica (0 network hops between modules)",
+                "why": "Fastest iteration without distributed systems overhead.",
+                "pros": [
+                  "Zero network serialization overhead",
+                  "Simple local dev & ACID transactions"
+                ],
+                "cons": [
+                  "Requires boundary lint/checks"
+                ],
+                "hidden_complexity": "Shared DB schemas can leak across modules without explicit ports.",
+                "ops_burden": "Low — one deployable, one log stream.",
+                "scaling_limit": "100k+ MAU with vertical scaling + read replicas.",
+                "exit_strategy": "Extract a service only when >= 4/7 criteria are YES.",
+                "alternatives": "Option B (Monolith + Durable Workflow) or Option C (Microservices).",
+                "gate_note": "0/7 Microservice Extraction Gate",
+                "diagram_spec": {
+                  "kind": "flow",
+                  "caption": "Option A: Single deployable unit with strict inward domain boundaries and local ACID transactions.",
+                  "groups": [
+                    {
+                      "id": "proc",
+                      "label": "Single Deployable Process",
+                      "x": 16,
+                      "y": 20,
+                      "w": 510,
+                      "h": 220,
+                      "tone": "neutral"
+                    }
+                  ],
+                  "nodes": [
+                    {
+                      "id": "ui",
+                      "label": "Interfaces",
+                      "sublabel": "HTTP / UI / Cron",
+                      "x": 34,
+                      "y": 98,
+                      "w": 124,
+                      "h": 64,
+                      "tone": "neutral"
+                    },
+                    {
+                      "id": "app",
+                      "label": "Application",
+                      "sublabel": "Use cases",
+                      "x": 196,
+                      "y": 98,
+                      "w": 124,
+                      "h": 64,
+                      "tone": "accent"
+                    },
+                    {
+                      "id": "dom",
+                      "label": "Domain Core",
+                      "sublabel": "Entities & Ports",
+                      "x": 358,
+                      "y": 98,
+                      "w": 144,
+                      "h": 64,
+                      "tone": "positive"
+                    },
+                    {
+                      "id": "pg",
+                      "label": "PostgreSQL",
+                      "sublabel": "ACID + RLS + pgvector",
+                      "x": 556,
+                      "y": 98,
+                      "w": 146,
+                      "h": 64,
+                      "tone": "accent"
+                    }
+                  ],
+                  "edges": [
+                    {
+                      "from": "ui",
+                      "to": "app",
+                      "label": "DTO"
+                    },
+                    {
+                      "from": "app",
+                      "to": "dom",
+                      "label": "in-process"
+                    },
+                    {
+                      "from": "dom",
+                      "to": "pg",
+                      "label": "port -> adapter",
+                      "dashed": true,
+                      "tone": "positive"
+                    }
+                  ],
+                  "callouts": [
+                    {
+                      "label": "0/7 microservice gate",
+                      "detail": "No cross-service network hops or distributed sagas.",
+                      "tone": "positive"
+                    },
+                    {
+                      "label": "Inward dependency rule",
+                      "detail": "Domain never imports ORM, HTTP, or UI frameworks.",
+                      "tone": "accent"
+                    }
+                  ]
+                }
+              },
+              {
+                "value": "monolith_plus_workflow",
+                "label": "Option B: Modular Monolith + Durable Workflow Engine",
+                "recommended": false,
+                "summary": "Main app plus Inngest / Trigger.dev / Temporal for long-running AI or billing jobs.",
+                "deep_explanation": "HTTP handlers stay fast (<200ms) while multi-minute AI pipelines, retries, and human-in-the-loop approvals run durably via a transactional Outbox and step-memoized workflow engine.",
+                "when_to_choose": [
+                  "AI/document pipelines > 30s",
+                  "Human approval pauses or multi-step retries"
+                ],
+                "when_to_avoid": [
+                  "Simple sub-second CRUD requests"
+                ],
+                "concrete_example": "tx.outbox.insert(event) -> Workflow: step('ocr') -> step('llm') -> waitForEvent('approve')",
+                "cost_profile": "1x: ~$50/mo -> 10x: linear with step executions; zero idle compute during human waits",
+                "why": "Handles long-running async orchestration without splitting core domain.",
+                "pros": [
+                  "Step-level retries & human approvals",
+                  "Isolates slow jobs from HTTP requests"
+                ],
+                "cons": [
+                  "Extra worker/control-plane dependency"
+                ],
+                "hidden_complexity": "Workflow versioning needed while runs are in flight; consumers need idempotency.",
+                "ops_burden": "Low-Moderate.",
+                "scaling_limit": "Scales async pipelines independently.",
+                "exit_strategy": "Keep domain use cases pure; swap workflow adapter.",
+                "alternatives": "Option A or Option C.",
+                "diagram_spec": {
+                  "kind": "flow",
+                  "caption": "Option B: Core modular monolith paired with a transactional Outbox and durable workflow engine for long jobs.",
+                  "groups": [
+                    {
+                      "id": "api",
+                      "label": "Core Modular Monolith",
+                      "x": 16,
+                      "y": 20,
+                      "w": 320,
+                      "h": 220,
+                      "tone": "neutral"
+                    },
+                    {
+                      "id": "async",
+                      "label": "Durable Orchestration",
+                      "x": 370,
+                      "y": 20,
+                      "w": 334,
+                      "h": 220,
+                      "tone": "accent"
+                    }
+                  ],
+                  "nodes": [
+                    {
+                      "id": "http",
+                      "label": "API & Domain",
+                      "sublabel": "Fast <200ms paths",
+                      "x": 34,
+                      "y": 54,
+                      "w": 140,
+                      "h": 60,
+                      "tone": "accent"
+                    },
+                    {
+                      "id": "pg",
+                      "label": "PostgreSQL",
+                      "sublabel": "State + Outbox",
+                      "x": 34,
+                      "y": 154,
+                      "w": 140,
+                      "h": 60,
+                      "tone": "positive"
+                    },
+                    {
+                      "id": "wf",
+                      "label": "Workflow Engine",
+                      "sublabel": "Inngest / Temporal",
+                      "x": 392,
+                      "y": 54,
+                      "w": 144,
+                      "h": 60,
+                      "tone": "accent"
+                    },
+                    {
+                      "id": "hitl",
+                      "label": "AI / HITL Step",
+                      "sublabel": "Checkpoints + Dedup",
+                      "x": 554,
+                      "y": 154,
+                      "w": 134,
+                      "h": 60,
+                      "tone": "caution"
+                    }
+                  ],
+                  "edges": [
+                    {
+                      "from": "http",
+                      "to": "pg",
+                      "label": "1 ACID tx"
+                    },
+                    {
+                      "from": "pg",
+                      "to": "wf",
+                      "label": "outbox relay",
+                      "dashed": true
+                    },
+                    {
+                      "from": "wf",
+                      "to": "hitl",
+                      "label": "durable wait"
+                    }
+                  ],
+                  "callouts": [
+                    {
+                      "label": "At-least-once delivery",
+                      "detail": "Consumers must enforce idempotent deduplication keys.",
+                      "tone": "caution"
+                    },
+                    {
+                      "label": "Blast-radius isolation",
+                      "detail": "Slow LLM or webhook bursts never block HTTP threads.",
+                      "tone": "positive"
+                    }
+                  ]
+                }
+              },
+              {
+                "value": "microservices",
+                "label": "Option C: Multi-Service Architecture",
+                "recommended": false,
+                "summary": "Separate services with independent datastores and CI/CD.",
+                "deep_explanation": "Each service owns its database, deployment pipeline, and SLO. Cross-service state uses transactional Outbox events and compensating Sagas instead of distributed 2PC.",
+                "when_to_choose": [
+                  ">= 4/7 Microservice Extraction Gate criteria hold",
+                  "Multiple autonomous teams blocked on release coupling"
+                ],
+                "when_to_avoid": [
+                  "Small team (< 8 engineers)",
+                  "MVP or Growth stage with shared relational queries"
+                ],
+                "concrete_example": "Gateway -> BillingSvc (PG) --[Outbox]--> CoreSvc (PG) + OTel distributed traces",
+                "cost_profile": "1x: high baseline infra + ops tax -> 10x: independent per-service scaling",
+                "why": "Physical fault/team isolation at organizational scale.",
+                "pros": [
+                  "Independent team deploys & fault isolation"
+                ],
+                "cons": [
+                  "Network hops, distributed tracing, eventual consistency"
+                ],
+                "hidden_complexity": "Sagas lack isolation; outbox deduplication & contract versioning required.",
+                "ops_burden": "High.",
+                "scaling_limit": "Independent horizontal scaling.",
+                "exit_strategy": "Consolidate back if ops burden exceeds team capacity.",
+                "alternatives": "Option A or Option B.",
+                "gate_note": "Requires >= 4/7 Microservice Gate",
+                "diagram_spec": {
+                  "kind": "flow",
+                  "caption": "Option C: Separate deployables with independent datastores, cross-service sagas, and contract versioning.",
+                  "groups": [
+                    {
+                      "id": "mesh",
+                      "label": "Distributed Service Boundary (Requires >= 4/7 Gate)",
+                      "x": 16,
+                      "y": 20,
+                      "w": 688,
+                      "h": 220,
+                      "tone": "danger"
+                    }
+                  ],
+                  "nodes": [
+                    {
+                      "id": "gw",
+                      "label": "API Gateway",
+                      "sublabel": "Rate limit + AuthN",
+                      "x": 36,
+                      "y": 100,
+                      "w": 124,
+                      "h": 60,
+                      "tone": "neutral"
+                    },
+                    {
+                      "id": "svc1",
+                      "label": "Core Service",
+                      "sublabel": "Own DB + CI/CD",
+                      "x": 210,
+                      "y": 48,
+                      "w": 140,
+                      "h": 58,
+                      "tone": "accent"
+                    },
+                    {
+                      "id": "svc2",
+                      "label": "Billing Service",
+                      "sublabel": "Own DB + CI/CD",
+                      "x": 210,
+                      "y": 154,
+                      "w": 140,
+                      "h": 58,
+                      "tone": "caution"
+                    },
+                    {
+                      "id": "bus",
+                      "label": "Event Bus",
+                      "sublabel": "Sagas + DLQ",
+                      "x": 420,
+                      "y": 100,
+                      "w": 126,
+                      "h": 60,
+                      "tone": "danger"
+                    },
+                    {
+                      "id": "obs",
+                      "label": "Tracing Stack",
+                      "sublabel": "OTel + Contracts",
+                      "x": 576,
+                      "y": 100,
+                      "w": 112,
+                      "h": 60,
+                      "tone": "neutral"
+                    }
+                  ],
+                  "edges": [
+                    {
+                      "from": "gw",
+                      "to": "svc1",
+                      "label": "RPC"
+                    },
+                    {
+                      "from": "gw",
+                      "to": "svc2",
+                      "label": "RPC"
+                    },
+                    {
+                      "from": "svc1",
+                      "to": "bus",
+                      "label": "events",
+                      "dashed": true,
+                      "tone": "danger"
+                    },
+                    {
+                      "from": "svc2",
+                      "to": "bus",
+                      "label": "events",
+                      "dashed": true,
+                      "tone": "danger"
+                    },
+                    {
+                      "from": "bus",
+                      "to": "obs",
+                      "label": "traces",
+                      "dashed": true
+                    }
+                  ],
+                  "callouts": [
+                    {
+                      "label": "High operational tax",
+                      "detail": "Needs distributed tracing, contract tests, and saga compensation.",
+                      "tone": "danger"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "data_tenancy",
+        "title": "Data Store & Multi-Tenancy",
+        "badge": "One-Way Door",
+        "why_it_matters": "Data outlives code. Tenancy isolation and ID choices are painful to retrofit.",
+        "mental_model": "Ask 'Can this ever be wrong?' first. Default to PostgreSQL (+ Redis + S3 only when measured), UUIDv7 public IDs (no enumeration + B-tree locality), and Expand-and-Contract zero-downtime migrations.",
+        "questions": [
+          {
+            "id": "data_stack",
+            "prompt": "Select your primary data & tenancy architecture:",
+            "type": "single",
+            "default": "pg_shared_rls",
+            "allow_custom": true,
+            "options": [
+              {
+                "value": "pg_shared_rls",
+                "label": "PostgreSQL (Shared Table + tenant_id + RLS + UUIDv7)",
+                "recommended": true,
+                "summary": "Default SaaS stack (+ Redis/S3 only as needed). Server-derived tenant_id.",
+                "deep_explanation": "Every tenant-owned table includes `tenant_id` (composite PK/index `(tenant_id, id)`), enforced by Postgres Row-Level Security using `SET LOCAL app.current_tenant_id` from the verified server session.",
+                "when_to_choose": [
+                  "95% of B2B SaaS MVPs & growth apps",
+                  "Need fast cross-tenant analytics + single migration pipeline"
+                ],
+                "when_to_avoid": [
+                  "Strict legal requirement for physically separate DBs per customer"
+                ],
+                "concrete_example": "CREATE POLICY tenant_iso ON projects USING (tenant_id = current_setting('app.tenant_id')::uuid);",
+                "cost_profile": "1x: ~$25/mo -> 10x: 10M-100M rows on single PG with composite indexes + PgBouncer",
+                "why": "Maximum operational simplicity with database-enforced tenant isolation.",
+                "pros": [
+                  "Battle-tested ACID",
+                  "pgvector & full-text built in",
+                  "Simple migrations"
+                ],
+                "cons": [
+                  "Requires strict RLS & query scoping"
+                ],
+                "hidden_complexity": "With PgBouncer in transaction mode, set the tenant with `SET LOCAL` per transaction: a plain `SET` leaks to the next tenant. Table owners skip RLS unless `FORCE ROW LEVEL SECURITY` is on.",
+                "ops_burden": "Low — managed Postgres.",
+                "scaling_limit": "10M-100M+ rows with proper composite indexes & partitioning.",
+                "exit_strategy": "Move VIP enterprise tenants to schema/DB-per-tenant later.",
+                "alternatives": "Schema-per-tenant or DB-per-tenant.",
+                "diagram_spec": {
+                  "kind": "flow",
+                  "caption": "Shared-table multi-tenancy: tenant_id comes strictly from verified server session and is enforced by Postgres RLS.",
+                  "groups": [
+                    {
+                      "id": "srv",
+                      "label": "Server Trust Boundary",
+                      "x": 16,
+                      "y": 20,
+                      "w": 688,
+                      "h": 220,
+                      "tone": "positive"
+                    }
+                  ],
+                  "nodes": [
+                    {
+                      "id": "tok",
+                      "label": "Verified Session",
+                      "sublabel": "JWT / Cookie",
+                      "x": 36,
+                      "y": 98,
+                      "w": 134,
+                      "h": 62,
+                      "tone": "neutral"
+                    },
+                    {
+                      "id": "ctx",
+                      "label": "Tenant Context",
+                      "sublabel": "SET LOCAL tenant_id",
+                      "x": 212,
+                      "y": 98,
+                      "w": 148,
+                      "h": 62,
+                      "tone": "accent"
+                    },
+                    {
+                      "id": "rls",
+                      "label": "Postgres RLS",
+                      "sublabel": "USING (tenant_id = ...)",
+                      "x": 402,
+                      "y": 98,
+                      "w": 152,
+                      "h": 62,
+                      "tone": "positive"
+                    },
+                    {
+                      "id": "rows",
+                      "label": "Scoped Rows",
+                      "sublabel": "UUIDv7 PKs",
+                      "x": 584,
+                      "y": 98,
+                      "w": 104,
+                      "h": 62,
+                      "tone": "positive"
+                    }
+                  ],
+                  "edges": [
+                    {
+                      "from": "tok",
+                      "to": "ctx",
+                      "label": "server only"
+                    },
+                    {
+                      "from": "ctx",
+                      "to": "rls",
+                      "label": "pool tx"
+                    },
+                    {
+                      "from": "rls",
+                      "to": "rows",
+                      "label": "enforced"
+                    }
+                  ],
+                  "callouts": [
+                    {
+                      "label": "Zero client trust",
+                      "detail": "Never accept tenant_id from request body or query params.",
+                      "tone": "positive"
+                    }
+                  ]
+                }
+              },
+              {
+                "value": "pg_schema_per_tenant",
+                "label": "PostgreSQL (Schema-per-Tenant)",
+                "recommended": false,
+                "summary": "Logical schema isolation per organization.",
+                "deep_explanation": "Provisions a dedicated Postgres schema (`tenant_<id>`) per organization and switches `search_path` per request. Simplifies single-tenant export/restore at the cost of N-way DDL migrations.",
+                "when_to_choose": [
+                  "Mid-market B2B (< 1,000 tenants) needing logical schema separation"
+                ],
+                "when_to_avoid": [
+                  "Self-serve freemium SaaS with 10,000+ workspaces"
+                ],
+                "concrete_example": "SET LOCAL search_path TO tenant_acme, public;",
+                "cost_profile": "1x: low -> 10x: migration time and catalog bloat grow linearly with tenant count",
+                "why": "Stronger logical separation without separate RDS instances.",
+                "pros": [
+                  "Stronger logical isolation",
+                  "Easier per-tenant backup/restore"
+                ],
+                "cons": [
+                  "Migration fan-out across thousands of schemas"
+                ],
+                "hidden_complexity": "ORM/pooler schema-switching overhead and PG catalog bloat.",
+                "ops_burden": "Moderate.",
+                "scaling_limit": "Best under ~1,000-5,000 tenants.",
+                "exit_strategy": "Graduate heavy tenants to dedicated DB instances.",
+                "alternatives": "Shared table + RLS.",
+                "diagram_spec": {
+                  "kind": "flow",
+                  "caption": "Schema-per-tenant isolates tables per org, but multiplies migration fan-out and pooler complexity.",
+                  "groups": [
+                    {
+                      "id": "db",
+                      "label": "Single PostgreSQL Cluster",
+                      "x": 240,
+                      "y": 20,
+                      "w": 460,
+                      "h": 220,
+                      "tone": "caution"
+                    }
+                  ],
+                  "nodes": [
+                    {
+                      "id": "app",
+                      "label": "App + Pooler",
+                      "sublabel": "SET search_path",
+                      "x": 32,
+                      "y": 98,
+                      "w": 150,
+                      "h": 62,
+                      "tone": "neutral"
+                    },
+                    {
+                      "id": "s1",
+                      "label": "Schema tenant_a",
+                      "sublabel": "N tables + indexes",
+                      "x": 270,
+                      "y": 48,
+                      "w": 170,
+                      "h": 58,
+                      "tone": "accent"
+                    },
+                    {
+                      "id": "s2",
+                      "label": "Schema tenant_b",
+                      "sublabel": "N tables + indexes",
+                      "x": 270,
+                      "y": 154,
+                      "w": 170,
+                      "h": 58,
+                      "tone": "accent"
+                    },
+                    {
+                      "id": "mig",
+                      "label": "Migration Runner",
+                      "sublabel": "Loops N schemas",
+                      "x": 494,
+                      "y": 98,
+                      "w": 182,
+                      "h": 62,
+                      "tone": "caution"
+                    }
+                  ],
+                  "edges": [
+                    {
+                      "from": "app",
+                      "to": "s1",
+                      "label": "route"
+                    },
+                    {
+                      "from": "app",
+                      "to": "s2",
+                      "label": "route"
+                    },
+                    {
+                      "from": "mig",
+                      "to": "s1",
+                      "label": "DDL fan-out",
+                      "dashed": true,
+                      "tone": "caution"
+                    },
+                    {
+                      "from": "mig",
+                      "to": "s2",
+                      "label": "DDL fan-out",
+                      "dashed": true,
+                      "tone": "caution"
+                    }
+                  ],
+                  "callouts": [
+                    {
+                      "label": "Migration fan-out",
+                      "detail": "1,000 tenants = 1,000 schema migrations per deploy.",
+                      "tone": "caution"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "api_security",
+        "title": "API Contracts & Security Pipeline",
+        "badge": "Two-Way Door",
+        "why_it_matters": "IP rate limiting must run before AuthN/validation; mutations need Idempotency-Key.",
+        "mental_model": "Expose business capabilities (`POST /projects/{id}/archive`), never DB-table CRUD (`PATCH { status }`). Place IP rate limiting before AuthN/body parsing to stop volumetric DoS.",
+        "diagram_spec": {
+          "kind": "flow",
+          "caption": "Defense-in-depth request pipeline: IP rate limiting executes BEFORE expensive AuthN hashing or payload validation.",
+          "groups": [
+            {
+              "id": "edge",
+              "label": "Volumetric Shield",
+              "x": 16,
+              "y": 24,
+              "w": 246,
+              "h": 212,
+              "tone": "positive"
+            },
+            {
+              "id": "core",
+              "label": "Identity & Domain Boundary",
+              "x": 282,
+              "y": 24,
+              "w": 422,
+              "h": 212,
+              "tone": "accent"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "rl1",
+              "label": "1. IP Rate Limit",
+              "sublabel": "Edge / Redis",
+              "x": 34,
+              "y": 98,
+              "w": 110,
+              "h": 62,
+              "tone": "positive"
+            },
+            {
+              "id": "authn",
+              "label": "2. AuthN",
+              "sublabel": "Session / JWT",
+              "x": 160,
+              "y": 98,
+              "w": 92,
+              "h": 62,
+              "tone": "neutral"
+            },
+            {
+              "id": "rl2",
+              "label": "3. Tenant Limit",
+              "sublabel": "Quota guard",
+              "x": 298,
+              "y": 98,
+              "w": 116,
+              "h": 62,
+              "tone": "accent"
+            },
+            {
+              "id": "authz",
+              "label": "4. AuthZ + Schema",
+              "sublabel": "Backend + IdemKey",
+              "x": 432,
+              "y": 98,
+              "w": 134,
+              "h": 62,
+              "tone": "accent"
+            },
+            {
+              "id": "dom",
+              "label": "5. Domain",
+              "sublabel": "Capability UC",
+              "x": 584,
+              "y": 98,
+              "w": 106,
+              "h": 62,
+              "tone": "positive"
+            }
+          ],
+          "edges": [
+            {
+              "from": "rl1",
+              "to": "authn"
+            },
+            {
+              "from": "authn",
+              "to": "rl2"
+            },
+            {
+              "from": "rl2",
+              "to": "authz"
+            },
+            {
+              "from": "authz",
+              "to": "dom"
+            }
+          ],
+          "callouts": [
+            {
+              "label": "Blocks S1 DoS flaw",
+              "detail": "The IP limit runs before AuthN and body parsing. The per-tenant limit needs the identity, so it runs after.",
+              "tone": "positive"
+            }
+          ]
+        },
+        "questions": [
+          {
+            "id": "api_invariants",
+            "prompt": "Which API & security invariants should be enforced in the blueprint?",
+            "type": "multi",
+            "default": [
+              "capability_apis",
+              "idempotency_key",
+              "cursor_pagination",
+              "managed_authn"
+            ],
+            "allow_custom": true,
+            "options": [
+              {
+                "value": "capability_apis",
+                "label": "Capability-First Endpoints (POST /projects/{id}/archive)",
+                "recommended": true,
+                "summary": "Expose business intent rather than raw DB-table CRUD.",
+                "deep_explanation": "Each endpoint maps to an application use case with explicit invariants, AuthZ rules, and domain events instead of exposing raw table columns.",
+                "concrete_example": "POST /api/v1/invoices/{id}/void  -> 200 OK | 409 ALREADY_VOIDED"
+              },
+              {
+                "value": "idempotency_key",
+                "label": "Idempotency-Key State Machine on Billing/Mutations",
+                "recommended": true,
+                "summary": "422 on hash mismatch, 409 in-flight, replay on completed.",
+                "deep_explanation": "Stores `(tenant_id, key, request_hash, status, response_payload, expires_at)` so network retries never double-charge or duplicate records.",
+                "concrete_example": "Header: Idempotency-Key: 0193... -> hash mismatch=422, in_flight=409, done=replay"
+              },
+              {
+                "value": "cursor_pagination",
+                "label": "Opaque Cursor Pagination with Stable Tie-Breakers",
+                "recommended": true,
+                "summary": "Never return unbounded row lists.",
+                "deep_explanation": "Orders by `(created_at DESC, id DESC)` with a base64 cursor so deep pages stay O(log N) via index seek instead of O(N) OFFSET scans.",
+                "concrete_example": "GET /projects?cursor=eyJjIjoiLi4uIn0&limit=25 -> { items, next_cursor }"
+              },
+              {
+                "value": "managed_authn",
+                "label": "Managed AuthN (Clerk / WorkOS / Better Auth / Supabase)",
+                "recommended": true,
+                "summary": "Backend-only AuthZ + Argon2id if passwords are used locally.",
+                "deep_explanation": "Offloads password resets, MFA, SSO, and session rotation to proven providers; enforces RBAC/ReBAC strictly in backend domain logic.",
+                "concrete_example": "API keys stored as (argon2_or_sha256_hash, prefix, scopes, expires_at, owner_id)"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ai_architecture",
+        "title": "AI / Agent Control Loop & Retrieval",
+        "badge": "One-Way Door",
+        "why_it_matters": "Avoid 2023 Planner/Executor overhead and KV-cache-busting prompt layouts.",
+        "mental_model": "Use the lowest control-loop rung that works: Deterministic code -> Single JSON call -> Deterministic workflow -> Single-Loop Interleaved Agent -> Multi-Agent. Keep static tools/system/corpus first so KV prompt caches hit.",
+        "diagram_spec": {
+          "kind": "kv_cache",
+          "caption": "Prefix-stable prompt layout: keep tools, static instructions, and corpus first so KV-cache hits survive across turns.",
+          "segments": [
+            {
+              "label": "1. Tool Schemas",
+              "sublabel": "Fixed order",
+              "weight": 2,
+              "cached": true,
+              "tone": "positive"
+            },
+            {
+              "label": "2. System Prompt",
+              "sublabel": "Static rules",
+              "weight": 2,
+              "cached": true,
+              "tone": "positive"
+            },
+            {
+              "label": "3. Corpus / Examples",
+              "sublabel": "Stable docs",
+              "weight": 3,
+              "cached": true,
+              "tone": "accent"
+            },
+            {
+              "label": "4. Dynamic Tail",
+              "sublabel": "Turn + tool output",
+              "weight": 2,
+              "cached": false,
+              "tone": "caution"
+            }
+          ],
+          "callouts": [
+            {
+              "label": "Cache-hit invariant",
+              "detail": "Changing one tool, or putting timestamps or RAG chunks before step 4, busts the cache from that point on.",
+              "tone": "accent"
+            },
+            {
+              "label": "Budget ceiling",
+              "detail": "Enforce max_steps, per-turn timeout, and per-tenant token caps.",
+              "tone": "caution"
+            }
+          ]
+        },
+        "questions": [
+          {
+            "id": "ai_loop",
+            "prompt": "Which AI control-loop tier is actually needed?",
+            "type": "single",
+            "default": "single_loop_agent",
+            "allow_custom": true,
+            "options": [
+              {
+                "value": "single_structured_call",
+                "label": "Single Structured-Output Call / Deterministic Workflow",
+                "recommended": false,
+                "summary": "Use when steps are predictable and constrained JSON Schema suffices.",
+                "deep_explanation": "Application code owns 100% of control flow; the LLM is called as a bounded, schema-validated pure function for classification, extraction, or drafting.",
+                "when_to_choose": [
+                  "Predictable steps",
+                  "Strict latency/cost SLA",
+                  "Easy deterministic evals"
+                ],
+                "when_to_avoid": [
+                  "Open-ended research where next tool depends on prior tool output"
+                ],
+                "concrete_example": "const out = await llm.generate({ schema: RefundEligibilitySchema, prompt })",
+                "cost_profile": "1x: 1 LLM call/req -> 10x: predictable linear token cost",
+                "pros": [
+                  "Lowest latency & cost",
+                  "Easiest to eval deterministically"
+                ],
+                "cons": [
+                  "Cannot adapt dynamically to tool errors"
+                ]
+              },
+              {
+                "value": "single_loop_agent",
+                "label": "Single-Loop Interleaved Agent (Recommended for tool use)",
+                "recommended": true,
+                "summary": "One reasoning + tool-call loop with strict max_steps, timeouts, and approval gates.",
+                "deep_explanation": "Replaces rigid 2023 Planner/Executor/Critic splits with one interleaved loop. Tools run in backend with isolated credentials; untrusted retrieved text cannot bypass deterministic/HITL approval on mutations.",
+                "when_to_choose": [
+                  "Dynamic tool selection based on live results",
+                  "Need bounded autonomy + human approval on writes"
+                ],
+                "when_to_avoid": [
+                  "Simple deterministic classification/extraction"
+                ],
+                "concrete_example": "while (step < 8) { res = llm(prefix + tail); validate(res); if (mutates) requireApproval(); }",
+                "cost_profile": "1x: 2-5 turns (~$0.01-0.04/task with KV cache) -> 10x: enforce per-tenant token quota",
+                "pros": [
+                  "Adapts to live tool results",
+                  "No stale upfront plan overhead"
+                ],
+                "cons": [
+                  "Requires eval suite + token ceilings"
+                ],
+                "hidden_complexity": "Dynamic prompts ahead of static tools bust KV prompt caches.",
+                "ops_burden": "Moderate — requires golden evals, traces, and fallback model.",
+                "scaling_limit": "Bound by per-tenant token quotas and model rate limits.",
+                "exit_strategy": "Extract deterministic workflows for high-volume predictable paths.",
+                "alternatives": "Single structured call or Multi-Agent."
+              },
+              {
+                "value": "multi_agent",
+                "label": "Multi-Agent Orchestration",
+                "recommended": false,
+                "summary": "Only when distinct permissions, context isolation, or parallel exploration is required.",
+                "deep_explanation": "Spawns specialized subagents with isolated context windows and scoped tools. Agents exchange compact goals and artifact pointers—never raw full transcripts.",
+                "when_to_choose": [
+                  "True parallel exploration or strict tool/permission isolation"
+                ],
+                "when_to_avoid": [
+                  "Sequential tasks that fit in one context window"
+                ],
+                "concrete_example": "coordinator -> invoke(research_agent, {goal, scope}) -> returns compact_artifact.md",
+                "cost_profile": "2x-5x token overhead vs single-loop; requires strict per-run budget.",
+                "pros": [
+                  "Isolated contexts & scoped tool permissions"
+                ],
+                "cons": [
+                  "Higher latency, coordination complexity, and token cost"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ai_retrieval",
+            "prompt": "How should knowledge retrieval work?",
+            "type": "single",
+            "default": "long_context_cache",
+            "allow_custom": true,
+            "options": [
+              {
+                "value": "long_context_cache",
+                "label": "Long-Context + Prefix-Stable Prompt Caching (<200k tokens)",
+                "recommended": true,
+                "summary": "Skip vector DB infra when the corpus fits cleanly in cached context.",
+                "deep_explanation": "Places the stable corpus in the cached prefix right after tools + system prompt. Eliminates chunking loss, stale embeddings, and vector DB ops.",
+                "concrete_example": "[Tools + System + 80k Docs (CACHED)] + [User Ticket + Tool Results (TAIL)]"
+              },
+              {
+                "value": "agentic_search",
+                "label": "Agentic Search (ripgrep / SQL / API tools)",
+                "recommended": false,
+                "summary": "Best for exact symbol/record precision over live data.",
+                "concrete_example": "search_docs(query) / sql_lookup(ticket_id) -> exact canonical rows"
+              },
+              {
+                "value": "hybrid_rag",
+                "label": "Hybrid Search + Contextual Retrieval + Reranking",
+                "recommended": false,
+                "summary": "For large (>200k token) noisy corpora; Postgres remains source of truth.",
+                "concrete_example": "BM25 + pgvector -> cross-encoder rerank -> top-8 chunks with provenance"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ops_guardrails",
+        "title": "Reliability & Build Guardrails",
+        "badge": "GROWTH+",
+        "why_it_matters": "Decouple liveness from external deps and ship one Walking Skeleton vertical slice first.",
+        "mental_model": "Liveness checks process deadlock only (zero external deps). Ship one thin Walking Skeleton slice end-to-end before building 10 features horizontally.",
+        "diagram_spec": {
+          "kind": "flow",
+          "caption": "Strict health probe separation prevents Kubernetes crash-loops when Postgres or LLM providers experience transient blips.",
+          "nodes": [
+            {
+              "id": "live",
+              "label": "/health/live",
+              "sublabel": "Process only (0 deps)",
+              "x": 36,
+              "y": 40,
+              "w": 180,
+              "h": 62,
+              "tone": "positive"
+            },
+            {
+              "id": "ready",
+              "label": "/health/ready",
+              "sublabel": "Critical path only",
+              "x": 36,
+              "y": 150,
+              "w": 180,
+              "h": 62,
+              "tone": "accent"
+            },
+            {
+              "id": "k8s",
+              "label": "Orchestrator",
+              "sublabel": "Restart vs Drain",
+              "x": 286,
+              "y": 96,
+              "w": 164,
+              "h": 62,
+              "tone": "neutral"
+            },
+            {
+              "id": "deps",
+              "label": "External Deps",
+              "sublabel": "PG / Redis / LLM",
+              "x": 518,
+              "y": 96,
+              "w": 166,
+              "h": 62,
+              "tone": "caution"
+            }
+          ],
+          "edges": [
+            {
+              "from": "live",
+              "to": "k8s",
+              "label": "restart only on deadlock"
+            },
+            {
+              "from": "ready",
+              "to": "k8s",
+              "label": "stop traffic"
+            },
+            {
+              "from": "deps",
+              "to": "ready",
+              "label": "degrade gracefully",
+              "dashed": true
+            }
+          ],
+          "callouts": [
+            {
+              "label": "Blocks O1 crash-loop",
+              "detail": "Never fail /health/live when external dependencies are down.",
+              "tone": "positive"
+            }
+          ]
+        },
+        "questions": [
+          {
+            "id": "guardrail_checks",
+            "prompt": "Select build guardrails to include in the blueprint:",
+            "type": "multi",
+            "default": [
+              "health_split",
+              "walking_skeleton",
+              "shared_threshold"
+            ],
+            "allow_custom": true,
+            "options": [
+              {
+                "value": "health_split",
+                "label": "Strict /health/live (zero deps) vs /health/ready",
+                "recommended": true,
+                "summary": "Prevents cascading pod restarts when Postgres/OpenAI blips.",
+                "deep_explanation": "`/health/live` returns 200 if the event loop/process is alive. `/health/ready` checks critical-path DB readiness; non-critical features degrade gracefully.",
+                "concrete_example": "GET /health/live -> 200 {ok:true} (no DB call); GET /health/ready -> check PG"
+              },
+              {
+                "value": "walking_skeleton",
+                "label": "Walking Skeleton Vertical Slice First",
+                "recommended": true,
+                "summary": "Validate auth, DB/RLS, and riskiest AI/billing path end-to-end early.",
+                "deep_explanation": "Exercises every architectural boundary (UI -> Auth -> Domain -> Postgres RLS -> External/AI mock -> CI test) in week 1.",
+                "concrete_example": "Slice 1: Sign up -> Create tenant -> 1 capability mutation -> RLS isolation test"
+              },
+              {
+                "value": "shared_threshold",
+                "label": ">= 2 Consumers Before shared/ + boundary-check CI",
+                "recommended": true,
+                "summary": "Prevents premature abstraction and domain -> infra leaks.",
+                "deep_explanation": "Keep code inside its owning module until at least 2 distinct modules need it, and enforce inward dependencies in CI.",
+                "concrete_example": "python3 scripts/arch_cli.py boundary-check --target . --json"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "decide": [
+      {
+        "id": "context_door",
+        "title": "Decision Context & Door Type",
+        "badge": "One-Way Door",
+        "why_it_matters": "Reversible two-way doors need speed; one-way doors require Option A/B/C and an exit plan.",
+        "mental_model": "Classify reversibility first. Spending an hour on an ADR for a two-way door wastes velocity; skipping it on a one-way door creates multi-year migration debt.",
+        "diagram_spec": {
+          "kind": "flow",
+          "caption": "Option A: Single deployable unit with strict inward domain boundaries and local ACID transactions.",
+          "groups": [
+            {
+              "id": "proc",
+              "label": "Single Deployable Process",
+              "x": 16,
+              "y": 20,
+              "w": 510,
+              "h": 220,
+              "tone": "neutral"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "ui",
+              "label": "Interfaces",
+              "sublabel": "HTTP / UI / Cron",
+              "x": 34,
+              "y": 98,
+              "w": 124,
+              "h": 64,
+              "tone": "neutral"
+            },
+            {
+              "id": "app",
+              "label": "Application",
+              "sublabel": "Use cases",
+              "x": 196,
+              "y": 98,
+              "w": 124,
+              "h": 64,
+              "tone": "accent"
+            },
+            {
+              "id": "dom",
+              "label": "Domain Core",
+              "sublabel": "Entities & Ports",
+              "x": 358,
+              "y": 98,
+              "w": 144,
+              "h": 64,
+              "tone": "positive"
+            },
+            {
+              "id": "pg",
+              "label": "PostgreSQL",
+              "sublabel": "ACID + RLS + pgvector",
+              "x": 556,
+              "y": 98,
+              "w": 146,
+              "h": 64,
+              "tone": "accent"
+            }
+          ],
+          "edges": [
+            {
+              "from": "ui",
+              "to": "app",
+              "label": "DTO"
+            },
+            {
+              "from": "app",
+              "to": "dom",
+              "label": "in-process"
+            },
+            {
+              "from": "dom",
+              "to": "pg",
+              "label": "port -> adapter",
+              "dashed": true,
+              "tone": "positive"
+            }
+          ],
+          "callouts": [
+            {
+              "label": "0/7 microservice gate",
+              "detail": "No cross-service network hops or distributed sagas.",
+              "tone": "positive"
+            },
+            {
+              "label": "Inward dependency rule",
+              "detail": "Domain never imports ORM, HTTP, or UI frameworks.",
+              "tone": "accent"
+            }
+          ]
+        },
+        "questions": [
+          {
+            "id": "door_type",
+            "prompt": "How reversible is this architectural decision?",
+            "type": "single",
+            "default": "one_way",
+            "allow_custom": true,
+            "options": [
+              {
+                "value": "one_way",
+                "label": "One-Way Door (Costly to reverse)",
+                "recommended": true,
+                "summary": "Affects database engine, tenancy, public API contract, or service split.",
+                "deep_explanation": "One-Way Doors lock in data schemas, network boundaries, or external contracts. They require comparing Option A/B/C across all 8 trade-off facets and defining a measurable revisit trigger.",
+                "when_to_choose": [
+                  "Changing primary DB, tenancy model, or auth boundary",
+                  "Splitting a monolith into separate services"
+                ],
+                "when_to_avoid": [
+                  "Internal helper refactor behind an existing port",
+                  "Tunable cache TTL or feature flag"
+                ],
+                "concrete_example": "arch_cli.py adr-new --title \"Keep billing in modular monolith\" -> Option A/B/C + 8 facets",
+                "cost_profile": "Upfront: 15 min design review -> Saves weeks of painful production migration.",
+                "why": "Prevents irreversible architectural regret.",
+                "pros": [
+                  "Forces full 8-facet analysis",
+                  "Produces ADR + revisit trigger"
+                ],
+                "cons": [
+                  "Slightly more upfront rigor"
+                ],
+                "hidden_complexity": "Teams often mistake one-way data decisions for easy refactors.",
+                "ops_burden": "Low — documented once in docs/architecture/ADRs/.",
+                "scaling_limit": "Re-evaluated automatically when revisit trigger fires.",
+                "exit_strategy": "Pre-defined migration/strangler path in ADR.",
+                "alternatives": "Two-Way Door lightweight PR note."
+              },
+              {
+                "value": "two_way",
+                "label": "Two-Way Door (Locally reversible)",
+                "recommended": false,
+                "summary": "Internal implementation detail behind a clean interface/port.",
+                "deep_explanation": "Two-Way Doors are isolated behind a domain port or module boundary so swapping implementations touches a single adapter.",
+                "when_to_choose": [
+                  "Swapping an email/storage/cache adapter behind a port",
+                  "Internal UI state or helper choice"
+                ],
+                "when_to_avoid": [
+                  "Public API wire format or multi-tenant DB schema"
+                ],
+                "concrete_example": "interface MailerPort { send(msg): Promise<void> } // swap Resend <-> Postmark anytime",
+                "cost_profile": "Near-zero reversal cost when isolated behind a port.",
+                "why": "Preserves team shipping speed on low-risk choices.",
+                "pros": [
+                  "Fastest path to shipping"
+                ],
+                "cons": [
+                  "Less formal documentation"
+                ],
+                "hidden_complexity": "Becomes a one-way door if concrete SDK types leak into domain/.",
+                "ops_burden": "None.",
+                "scaling_limit": "N/A.",
+                "exit_strategy": "Swap adapter implementation.",
+                "alternatives": "Full One-Way Door ADR."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "options_tradeoffs",
+        "title": "Option A / B / C Trade-off Selection",
+        "badge": "One-Way Door",
+        "why_it_matters": "Never approve the first idea. Compare simplest default vs balanced vs specialized.",
+        "mental_model": "Anti-anchoring forces you to price the hidden operational complexity of distributed options against the discipline required by a modular monolith.",
+        "questions": [
+          {
+            "id": "chosen_option",
+            "prompt": "Which option best fits your current team and 10x horizon?",
+            "type": "single",
+            "default": "option_a",
+            "allow_custom": true,
+            "options": [
+              {
+                "value": "option_a",
+                "label": "Option A: Simplest / Default (Modular Monolith + Postgres)",
+                "recommended": true,
+                "summary": "Minimum moving parts using existing stack or PostgreSQL + Redis + S3.",
+                "deep_explanation": "Keeps all domain modules in one deployable process with strict inward boundaries (`interfaces -> application -> domain <- infra`). All writes share one ACID PostgreSQL database.",
+                "when_to_choose": [
+                  "Team < 15 engineers",
+                  "Fewer than 4/7 microservice criteria are YES",
+                  "Need ACID transactions across modules"
+                ],
+                "when_to_avoid": [
+                  "Physical regulatory isolation required",
+                  "Independent runtime (e.g. GPU Python vs Node) cannot share a worker"
+                ],
+                "concrete_example": "src/modules/billing/domain/ports.ts  # zero @prisma/client or express imports",
+                "cost_profile": "1x: ~$30/mo (1 app + 1 DB) -> 10x: ~$250/mo (vertical + read replica)",
+                "why": "Fastest iteration with zero distributed-systems tax.",
+                "pros": [
+                  "Lowest ops burden",
+                  "ACID transactions",
+                  "Fastest iteration"
+                ],
+                "cons": [
+                  "Single deploy unit"
+                ],
+                "hidden_complexity": "Requires boundary enforcement (`arch_cli.py boundary-check`) to prevent spaghetti.",
+                "ops_burden": "Minimal — single CI/CD and observability pipeline.",
+                "scaling_limit": "~100k+ MAU vertically + read replicas.",
+                "exit_strategy": "Extract a module only when >= 4/7 microservice criteria hold.",
+                "alternatives": "Option B (Monolith + Durable Workflow) or Option C (Microservices).",
+                "gate_note": "0/7 Microservice Extraction Gate",
+                "diagram_spec": {
+                  "kind": "flow",
+                  "caption": "Option A: Single deployable unit with strict inward domain boundaries and local ACID transactions.",
+                  "groups": [
+                    {
+                      "id": "proc",
+                      "label": "Single Deployable Process",
+                      "x": 16,
+                      "y": 20,
+                      "w": 510,
+                      "h": 220,
+                      "tone": "neutral"
+                    }
+                  ],
+                  "nodes": [
+                    {
+                      "id": "ui",
+                      "label": "Interfaces",
+                      "sublabel": "HTTP / UI / Cron",
+                      "x": 34,
+                      "y": 98,
+                      "w": 124,
+                      "h": 64,
+                      "tone": "neutral"
+                    },
+                    {
+                      "id": "app",
+                      "label": "Application",
+                      "sublabel": "Use cases",
+                      "x": 196,
+                      "y": 98,
+                      "w": 124,
+                      "h": 64,
+                      "tone": "accent"
+                    },
+                    {
+                      "id": "dom",
+                      "label": "Domain Core",
+                      "sublabel": "Entities & Ports",
+                      "x": 358,
+                      "y": 98,
+                      "w": 144,
+                      "h": 64,
+                      "tone": "positive"
+                    },
+                    {
+                      "id": "pg",
+                      "label": "PostgreSQL",
+                      "sublabel": "ACID + RLS + pgvector",
+                      "x": 556,
+                      "y": 98,
+                      "w": 146,
+                      "h": 64,
+                      "tone": "accent"
+                    }
+                  ],
+                  "edges": [
+                    {
+                      "from": "ui",
+                      "to": "app",
+                      "label": "DTO"
+                    },
+                    {
+                      "from": "app",
+                      "to": "dom",
+                      "label": "in-process"
+                    },
+                    {
+                      "from": "dom",
+                      "to": "pg",
+                      "label": "port -> adapter",
+                      "dashed": true,
+                      "tone": "positive"
+                    }
+                  ],
+                  "callouts": [
+                    {
+                      "label": "0/7 microservice gate",
+                      "detail": "No cross-service network hops or distributed sagas.",
+                      "tone": "positive"
+                    },
+                    {
+                      "label": "Inward dependency rule",
+                      "detail": "Domain never imports ORM, HTTP, or UI frameworks.",
+                      "tone": "accent"
+                    }
+                  ]
+                }
+              },
+              {
+                "value": "option_b",
+                "label": "Option B: Balanced / Incremental (Monolith + Durable Workflow)",
+                "recommended": false,
+                "summary": "Keep core API/domain unified while isolating long-running AI/billing jobs.",
+                "deep_explanation": "Pairs the modular monolith with a transactional Outbox and a durable workflow engine (Inngest / Trigger.dev / Temporal) for multi-step jobs spanning minutes or requiring human approval.",
+                "when_to_choose": [
+                  "Multi-step AI/document jobs taking > 30s",
+                  "Need step memoization, retries, or human-in-the-loop pause"
+                ],
+                "when_to_avoid": [
+                  "Only fast <1s CRUD requests",
+                  "Simple single-step emails/webhooks"
+                ],
+                "concrete_example": "await step.run('extract', ...); await step.waitForEvent('human-approval', { timeout: '24h' });",
+                "cost_profile": "1x: ~$50/mo -> 10x: scales linearly with workflow step count",
+                "why": "Isolates slow/flaky workloads without splitting your core domain.",
+                "pros": [
+                  "Failure isolation for slow jobs",
+                  "No distributed service sprawl"
+                ],
+                "cons": [
+                  "Requires outbox/idempotent consumers"
+                ],
+                "hidden_complexity": "At-least-once delivery requires consumer deduplication; in-flight runs need versioned handlers.",
+                "ops_burden": "Low-Moderate — one extra worker or managed workflow control plane.",
+                "scaling_limit": "Handles 10x-50x async burst cleanly.",
+                "exit_strategy": "Keep domain logic in pure functions; swap workflow adapter.",
+                "alternatives": "Option A (in-process/simple queue) or Option C (Microservices).",
+                "diagram_spec": {
+                  "kind": "flow",
+                  "caption": "Option B: Core modular monolith paired with a transactional Outbox and durable workflow engine for long jobs.",
+                  "groups": [
+                    {
+                      "id": "api",
+                      "label": "Core Modular Monolith",
+                      "x": 16,
+                      "y": 20,
+                      "w": 320,
+                      "h": 220,
+                      "tone": "neutral"
+                    },
+                    {
+                      "id": "async",
+                      "label": "Durable Orchestration",
+                      "x": 370,
+                      "y": 20,
+                      "w": 334,
+                      "h": 220,
+                      "tone": "accent"
+                    }
+                  ],
+                  "nodes": [
+                    {
+                      "id": "http",
+                      "label": "API & Domain",
+                      "sublabel": "Fast <200ms paths",
+                      "x": 34,
+                      "y": 54,
+                      "w": 140,
+                      "h": 60,
+                      "tone": "accent"
+                    },
+                    {
+                      "id": "pg",
+                      "label": "PostgreSQL",
+                      "sublabel": "State + Outbox",
+                      "x": 34,
+                      "y": 154,
+                      "w": 140,
+                      "h": 60,
+                      "tone": "positive"
+                    },
+                    {
+                      "id": "wf",
+                      "label": "Workflow Engine",
+                      "sublabel": "Inngest / Temporal",
+                      "x": 392,
+                      "y": 54,
+                      "w": 144,
+                      "h": 60,
+                      "tone": "accent"
+                    },
+                    {
+                      "id": "hitl",
+                      "label": "AI / HITL Step",
+                      "sublabel": "Checkpoints + Dedup",
+                      "x": 554,
+                      "y": 154,
+                      "w": 134,
+                      "h": 60,
+                      "tone": "caution"
+                    }
+                  ],
+                  "edges": [
+                    {
+                      "from": "http",
+                      "to": "pg",
+                      "label": "1 ACID tx"
+                    },
+                    {
+                      "from": "pg",
+                      "to": "wf",
+                      "label": "outbox relay",
+                      "dashed": true
+                    },
+                    {
+                      "from": "wf",
+                      "to": "hitl",
+                      "label": "durable wait"
+                    }
+                  ],
+                  "callouts": [
+                    {
+                      "label": "At-least-once delivery",
+                      "detail": "Consumers must enforce idempotent deduplication keys.",
+                      "tone": "caution"
+                    },
+                    {
+                      "label": "Blast-radius isolation",
+                      "detail": "Slow LLM or webhook bursts never block HTTP threads.",
+                      "tone": "positive"
+                    }
+                  ]
+                }
+              },
+              {
+                "value": "option_c",
+                "label": "Option C: Specialized / Service Split",
+                "recommended": false,
+                "summary": "Separate deployable service with its own data store and SLA.",
+                "deep_explanation": "Splits a bounded context into an independent deployable with its own database, CI/CD pipeline, and async event contracts. Only justified when >= 4/7 extraction criteria are YES.",
+                "when_to_choose": [
+                  ">= 4/7 microservice extraction criteria hold",
+                  "Distinct owning teams blocked on release coupling"
+                ],
+                "when_to_avoid": [
+                  "Small startup team (< 8 engineers)",
+                  "Modules share frequent cross-domain joins/transactions"
+                ],
+                "concrete_example": "Gateway -> Billing Service (Postgres) --[Outbox Event]--> Core Service",
+                "cost_profile": "1x: ~$300+/mo infra + high engineering tax -> 10x: scales per service",
+                "why": "Enables independent team velocity and physical fault isolation at org scale.",
+                "pros": [
+                  "Independent deploy & scaling",
+                  "Strict fault isolation"
+                ],
+                "cons": [
+                  "Network latency",
+                  "Distributed tracing & eventual consistency"
+                ],
+                "hidden_complexity": "Cross-service sagas, schema drift, and partial failures.",
+                "ops_burden": "High — separate CI/CD, alerts, contracts, and on-call.",
+                "scaling_limit": "Scales per-service horizontally.",
+                "exit_strategy": "Merge back into monolith if team/ops cost outweighs benefit.",
+                "alternatives": "Option A or Option B.",
+                "gate_note": "Requires >= 4/7 Microservice Gate",
+                "diagram_spec": {
+                  "kind": "flow",
+                  "caption": "Option C: Separate deployables with independent datastores, cross-service sagas, and contract versioning.",
+                  "groups": [
+                    {
+                      "id": "mesh",
+                      "label": "Distributed Service Boundary (Requires >= 4/7 Gate)",
+                      "x": 16,
+                      "y": 20,
+                      "w": 688,
+                      "h": 220,
+                      "tone": "danger"
+                    }
+                  ],
+                  "nodes": [
+                    {
+                      "id": "gw",
+                      "label": "API Gateway",
+                      "sublabel": "Rate limit + AuthN",
+                      "x": 36,
+                      "y": 100,
+                      "w": 124,
+                      "h": 60,
+                      "tone": "neutral"
+                    },
+                    {
+                      "id": "svc1",
+                      "label": "Core Service",
+                      "sublabel": "Own DB + CI/CD",
+                      "x": 210,
+                      "y": 48,
+                      "w": 140,
+                      "h": 58,
+                      "tone": "accent"
+                    },
+                    {
+                      "id": "svc2",
+                      "label": "Billing Service",
+                      "sublabel": "Own DB + CI/CD",
+                      "x": 210,
+                      "y": 154,
+                      "w": 140,
+                      "h": 58,
+                      "tone": "caution"
+                    },
+                    {
+                      "id": "bus",
+                      "label": "Event Bus",
+                      "sublabel": "Sagas + DLQ",
+                      "x": 420,
+                      "y": 100,
+                      "w": 126,
+                      "h": 60,
+                      "tone": "danger"
+                    },
+                    {
+                      "id": "obs",
+                      "label": "Tracing Stack",
+                      "sublabel": "OTel + Contracts",
+                      "x": 576,
+                      "y": 100,
+                      "w": 112,
+                      "h": 60,
+                      "tone": "neutral"
+                    }
+                  ],
+                  "edges": [
+                    {
+                      "from": "gw",
+                      "to": "svc1",
+                      "label": "RPC"
+                    },
+                    {
+                      "from": "gw",
+                      "to": "svc2",
+                      "label": "RPC"
+                    },
+                    {
+                      "from": "svc1",
+                      "to": "bus",
+                      "label": "events",
+                      "dashed": true,
+                      "tone": "danger"
+                    },
+                    {
+                      "from": "svc2",
+                      "to": "bus",
+                      "label": "events",
+                      "dashed": true,
+                      "tone": "danger"
+                    },
+                    {
+                      "from": "bus",
+                      "to": "obs",
+                      "label": "traces",
+                      "dashed": true
+                    }
+                  ],
+                  "callouts": [
+                    {
+                      "label": "High operational tax",
+                      "detail": "Needs distributed tracing, contract tests, and saga compensation.",
+                      "tone": "danger"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "guardrails_revisit",
+        "title": "Guardrails & Revisit Trigger",
+        "badge": "Two-Way Door",
+        "why_it_matters": "An ADR without fitness checks and a revisit trigger becomes stale shelfware.",
+        "mental_model": "Architectural decisions decay unless enforced mechanically in CI (boundary checks, ADR checks) and paired with a measurable threshold that triggers re-evaluation.",
+        "questions": [
+          {
+            "id": "guardrails",
+            "prompt": "Which automated guardrails should back this decision?",
+            "type": "multi",
+            "default": [
+              "boundary_check",
+              "adr_check"
+            ],
+            "allow_custom": true,
+            "options": [
+              {
+                "value": "boundary_check",
+                "label": "Inward dependency & cycle check (arch_cli.py boundary-check)",
+                "recommended": true,
+                "summary": "Blocks domain -> infra imports and circular dependencies in CI.",
+                "deep_explanation": "Scans JS/TS and Python source files for cycles (A2), domain/ -> ORM/framework leaks (A3), and >500/>1000-line god files (A7).",
+                "when_to_choose": [
+                  "Every modular monolith or multi-module repo"
+                ],
+                "when_to_avoid": [
+                  "Throwaway single-file script"
+                ],
+                "concrete_example": "python3 scripts/arch_cli.py boundary-check --target . --json"
+              },
+              {
+                "value": "adr_check",
+                "label": "ADR completeness & index sync (arch_cli.py adr-check)",
+                "recommended": true,
+                "summary": "Verifies all 8 facets and index.md consistency.",
+                "deep_explanation": "Ensures every ADR has Context, Options A/B/C, all 8 trade-off facets, Guardrails, and a Revisit Trigger with zero unresolved placeholders.",
+                "when_to_choose": [
+                  "Whenever maintaining docs/architecture/ADRs/"
+                ],
+                "when_to_avoid": [
+                  "Repos without ADRs"
+                ],
+                "concrete_example": "python3 scripts/arch_cli.py adr-check --target . --json"
+              },
+              {
+                "value": "contract_tests",
+                "label": "API / Schema contract tests",
+                "recommended": false,
+                "summary": "Prevents breaking changes across module or service boundaries.",
+                "deep_explanation": "Validates request/response schemas and webhook/outbox payloads in CI so producers cannot silently break consumers.",
+                "when_to_choose": [
+                  "Public APIs or multi-consumer event schemas"
+                ],
+                "when_to_avoid": [
+                  "Pre-PMF internal prototypes"
+                ],
+                "concrete_example": "OpenAPI / Zod schema snapshot check in CI"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "guard": [
+      {
+        "id": "blockers",
+        "title": "Blocker Findings Triage",
+        "badge": "BLOCKER",
+        "why_it_matters": "Any unresolved BLOCKER results in a NO-GO verdict until remediated.",
+        "mental_model": "Guardrail reviews separate non-negotiable failure/security blockers (S1 rate-limit order, O1 liveness coupling, A3 domain leaks, D4 tenant isolation) from style preferences.",
+        "diagram_spec": {
+          "kind": "flow",
+          "caption": "Defense-in-depth request pipeline: IP rate limiting executes BEFORE expensive AuthN hashing or payload validation.",
+          "groups": [
+            {
+              "id": "edge",
+              "label": "Volumetric Shield",
+              "x": 16,
+              "y": 24,
+              "w": 246,
+              "h": 212,
+              "tone": "positive"
+            },
+            {
+              "id": "core",
+              "label": "Identity & Domain Boundary",
+              "x": 282,
+              "y": 24,
+              "w": 422,
+              "h": 212,
+              "tone": "accent"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "rl1",
+              "label": "1. IP Rate Limit",
+              "sublabel": "Edge / Redis",
+              "x": 34,
+              "y": 98,
+              "w": 110,
+              "h": 62,
+              "tone": "positive"
+            },
+            {
+              "id": "authn",
+              "label": "2. AuthN",
+              "sublabel": "Session / JWT",
+              "x": 160,
+              "y": 98,
+              "w": 92,
+              "h": 62,
+              "tone": "neutral"
+            },
+            {
+              "id": "rl2",
+              "label": "3. Tenant Limit",
+              "sublabel": "Quota guard",
+              "x": 298,
+              "y": 98,
+              "w": 116,
+              "h": 62,
+              "tone": "accent"
+            },
+            {
+              "id": "authz",
+              "label": "4. AuthZ + Schema",
+              "sublabel": "Backend + IdemKey",
+              "x": 432,
+              "y": 98,
+              "w": 134,
+              "h": 62,
+              "tone": "accent"
+            },
+            {
+              "id": "dom",
+              "label": "5. Domain",
+              "sublabel": "Capability UC",
+              "x": 584,
+              "y": 98,
+              "w": 106,
+              "h": 62,
+              "tone": "positive"
+            }
+          ],
+          "edges": [
+            {
+              "from": "rl1",
+              "to": "authn"
+            },
+            {
+              "from": "authn",
+              "to": "rl2"
+            },
+            {
+              "from": "rl2",
+              "to": "authz"
+            },
+            {
+              "from": "authz",
+              "to": "dom"
+            }
+          ],
+          "callouts": [
+            {
+              "label": "Blocks S1 DoS flaw",
+              "detail": "The IP limit runs before AuthN and body parsing. The per-tenant limit needs the identity, so it runs after.",
+              "tone": "positive"
+            }
+          ]
+        },
+        "questions": [
+          {
+            "id": "blocker_policy",
+            "prompt": "How should BLOCKER findings (S1, O1, A2, A3, D4, AI3-AI5) be handled?",
+            "type": "single",
+            "default": "fix_before_merge",
+            "allow_custom": true,
+            "options": [
+              {
+                "value": "fix_before_merge",
+                "label": "Fix all BLOCKERs before merge/launch",
+                "recommended": true,
+                "summary": "Enforces strict NO-GO until rate-limit, liveness, tenancy, and boundary fixes land.",
+                "deep_explanation": "Every BLOCKER represents a production outage, security breach, or architectural lock-in hazard. Remediate before merge and re-run `boundary-check`.",
+                "when_to_choose": [
+                  "Any production or pre-launch branch"
+                ],
+                "when_to_avoid": [
+                  "Never skip blockers for production code"
+                ],
+                "concrete_example": "Verdict: NO-GO (S1: move IP rate limiter before AuthN; O1: decouple /health/live from Postgres)"
+              },
+              {
+                "value": "staged_remediation",
+                "label": "Block prod deploy, allow dev branch with tracked issue",
+                "recommended": false,
+                "summary": "Acceptable only for isolated non-production experiments.",
+                "deep_explanation": "Allows merging behind a disabled feature flag on a staging-only branch while tracking BLOCKER remediation with an explicit owner.",
+                "when_to_choose": [
+                  "Spike/prototype behind a kill-switch"
+                ],
+                "when_to_avoid": [
+                  "Customer-facing or billing/auth code"
+                ],
+                "concrete_example": "Feature-flagged WIP branch with tracked issue #123"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "high_mitigations",
+        "title": "High-Severity Mitigations",
+        "badge": "HIGH",
+        "why_it_matters": "HIGH findings require an explicit owner and pre-launch mitigation for CONDITIONAL-GO.",
+        "mental_model": "A system can survive a short-lived HIGH issue only if an owner, blast-radius cap, and pre-launch deadline are explicitly recorded.",
+        "diagram_spec": {
+          "kind": "flow",
+          "caption": "Strict health probe separation prevents Kubernetes crash-loops when Postgres or LLM providers experience transient blips.",
+          "nodes": [
+            {
+              "id": "live",
+              "label": "/health/live",
+              "sublabel": "Process only (0 deps)",
+              "x": 36,
+              "y": 40,
+              "w": 180,
+              "h": 62,
+              "tone": "positive"
+            },
+            {
+              "id": "ready",
+              "label": "/health/ready",
+              "sublabel": "Critical path only",
+              "x": 36,
+              "y": 150,
+              "w": 180,
+              "h": 62,
+              "tone": "accent"
+            },
+            {
+              "id": "k8s",
+              "label": "Orchestrator",
+              "sublabel": "Restart vs Drain",
+              "x": 286,
+              "y": 96,
+              "w": 164,
+              "h": 62,
+              "tone": "neutral"
+            },
+            {
+              "id": "deps",
+              "label": "External Deps",
+              "sublabel": "PG / Redis / LLM",
+              "x": 518,
+              "y": 96,
+              "w": 166,
+              "h": 62,
+              "tone": "caution"
+            }
+          ],
+          "edges": [
+            {
+              "from": "live",
+              "to": "k8s",
+              "label": "restart only on deadlock"
+            },
+            {
+              "from": "ready",
+              "to": "k8s",
+              "label": "stop traffic"
+            },
+            {
+              "from": "deps",
+              "to": "ready",
+              "label": "degrade gracefully",
+              "dashed": true
+            }
+          ],
+          "callouts": [
+            {
+              "label": "Blocks O1 crash-loop",
+              "detail": "Never fail /health/live when external dependencies are down.",
+              "tone": "positive"
+            }
+          ]
+        },
+        "questions": [
+          {
+            "id": "high_scope",
+            "prompt": "Which HIGH-severity areas need immediate remediation?",
+            "type": "multi",
+            "default": [
+              "ops_gate",
+              "cost_bounds"
+            ],
+            "allow_custom": true,
+            "options": [
+              {
+                "value": "ops_gate",
+                "label": "8-Question Operational Readiness Gate (O3)",
+                "recommended": true,
+                "summary": "Document monitoring, rollback, failure degradation, and recovery.",
+                "deep_explanation": "If you cannot answer how a feature is monitored, rolled back, failed safely, and debugged without PII in logs, it is not ready for growth/scale traffic.",
+                "concrete_example": "SLI metrics (low-cardinality) + feature flag + PII-free JSON logs with correlation_id"
+              },
+              {
+                "value": "cost_bounds",
+                "label": "10x Cost / Token Ceilings & Fallbacks (O4, AI6)",
+                "recommended": true,
+                "summary": "Enforce per-tenant quotas and isolate AI outages from billing/auth.",
+                "deep_explanation": "Super-linear token or DB cost curves at 10x traffic can bankrupt an AI SaaS overnight. Cap max_steps, timeouts, and per-tenant spend.",
+                "concrete_example": "max_steps=8, turn_timeout=25s, fallback: deterministic policy -> human queue"
+              },
+              {
+                "value": "god_files",
+                "label": "Split >500-line modules (A7)",
+                "recommended": false,
+                "summary": "Refactor oversized handlers/services into focused domain use cases.",
+                "deep_explanation": "Files exceeding 500-1,000 lines accumulate tangled responsibilities and high merge-conflict blast radius.",
+                "concrete_example": "Split orders.ts (1,250L) -> domain/order.ts + application/place_order.ts + infra/order_repo.ts"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "verdict_signoff",
+        "title": "Verdict & Verification Sign-off",
+        "badge": "MVP+",
+        "why_it_matters": "Confirm the final gate criteria before generating the review report.",
+        "mental_model": "Never issue a 0-10 score. Anchor the verdict strictly to BLOCKER/HIGH counts and mechanical CLI verification.",
+        "questions": [
+          {
+            "id": "run_boundary_cli",
+            "prompt": "Include automated arch_cli.py boundary-check output in the report?",
+            "type": "single",
+            "default": "yes",
+            "allow_custom": false,
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes — run and attach evidence",
+                "recommended": true,
+                "summary": "Grounds findings A2/A3/A7 in exact file:line output.",
+                "concrete_example": "python3 scripts/arch_cli.py boundary-check --target . --json"
+              },
+              {
+                "value": "no",
+                "label": "No — proposal-only review",
+                "recommended": false,
+                "summary": "Use when reviewing a markdown spec before code exists."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "section_level_meta": {
+    "context_door": {
+      "beginner_intro": "Think of architectural decisions like doors: some can be swapped easily later (a two-way door), while others (like your database or splitting into separate apps) are expensive to undo once users rely on them.",
+      "what_breaks_if_skipped": "Teams spend days debating minor library choices while rushing into an irreversible database or microservice decision they regret 6 months later.",
+      "glossary": [
+        {
+          "term": "One-Way Door",
+          "definition": "A choice that is expensive or risky to reverse later (database engine, tenancy, public API)."
+        },
+        {
+          "term": "Two-Way Door",
+          "definition": "A local choice behind an interface that you can swap in an afternoon."
+        }
+      ]
+    },
+    "options_tradeoffs": {
+      "beginner_intro": "Instead of jumping on the first idea or copying a giant tech company's setup, compare three concrete options side by side—from simplest to most complex.",
+      "what_breaks_if_skipped": "A small team adopts microservices too early and spends 60% of its time debugging network failures and deployments instead of shipping features.",
+      "glossary": [
+        {
+          "term": "Modular Monolith",
+          "definition": "One app deployed together, organized internally into clean, isolated feature folders."
+        },
+        {
+          "term": "Microservice Gate",
+          "definition": "A 7-point checklist requiring at least 4 YES answers before splitting a feature into a separate server."
+        }
+      ]
+    },
+    "guardrails_revisit": {
+      "beginner_intro": "Even a great decision drifts over time unless automated checks in your repo verify that new code follows the rules—and you write down when to revisit the choice.",
+      "what_breaks_if_skipped": "Six months later, a developer imports database code directly into core business logic and nobody notices until a migration breaks everything.",
+      "glossary": [
+        {
+          "term": "Fitness Check",
+          "definition": "An automated script (like boundary-check) that verifies code follows architectural rules."
+        },
+        {
+          "term": "Revisit Trigger",
+          "definition": "A measurable threshold (e.g., 100k users or p95 > 400ms) that tells you when to re-evaluate."
+        }
+      ]
+    },
+    "blockers": {
+      "beginner_intro": "Blockers are non-negotiable flaws that cause outages, data leaks, or security breaches in production—like checking the database inside a liveness probe or letting anyone flood your login endpoint.",
+      "what_breaks_if_skipped": "Shipping with an unresolved blocker can take your whole app offline during a minor database blip or expose one customer's data to another.",
+      "glossary": [
+        {
+          "term": "BLOCKER",
+          "definition": "A critical flaw that automatically triggers a NO-GO verdict until fixed."
+        },
+        {
+          "term": "Blast Radius",
+          "definition": "How much of the system breaks when one component fails or changes."
+        }
+      ]
+    },
+    "high_mitigations": {
+      "beginner_intro": "High-severity issues won't crash your app on day one, but they cause painful surprises under growth—like runaway AI token bills or missing rollback plans.",
+      "what_breaks_if_skipped": "A viral traffic spike or an LLM retry loop can multiply your cloud bill 10x overnight with no automatic cap.",
+      "glossary": [
+        {
+          "term": "8-Q Ops Gate",
+          "definition": "Eight practical questions (monitor, deploy, rollback, test, fail, recover, debug, upgrade) answered before launch."
+        },
+        {
+          "term": "God File",
+          "definition": "A 500–1000+ line file doing too many unrelated things at once."
+        }
+      ]
+    },
+    "verdict_signoff": {
+      "beginner_intro": "Instead of guessing a subjective score out of 10, a guardrail review gives a clear GO, CONDITIONAL-GO, or NO-GO backed by automated checks.",
+      "what_breaks_if_skipped": "Self-scoring '8/10' creates false confidence while real circular imports or oversized files remain hidden in the repo.",
+      "glossary": [
+        {
+          "term": "CONDITIONAL-GO",
+          "definition": "Zero blockers, but at least one high-severity issue has a named owner and pre-launch fix."
+        }
+      ]
+    },
+    "scope_tier": {
+      "beginner_intro": "Architecture should match your current stage. An MVP needs a clear 1-page plan and a working first slice—not 12 enterprise documents.",
+      "what_breaks_if_skipped": "Over-engineering an MVP delays your first real user by months; under-specifying a growth app causes outages when traffic arrives.",
+      "glossary": [
+        {
+          "term": "Proportionality Tier",
+          "definition": "Matching documentation and infrastructure rigor to MVP, Growth, or Scale stage."
+        },
+        {
+          "term": "Walking Skeleton",
+          "definition": "One thin end-to-end feature slice built first to test every layer together."
+        }
+      ]
+    },
+    "topology": {
+      "beginner_intro": "Imagine your app as a restaurant: the waiters (Interfaces), kitchen workflow (Application), and recipes (Domain) shouldn't depend on which brand of oven (Infrastructure/DB) you bought.",
+      "what_breaks_if_skipped": "If your core business rules directly import database or web-framework code, changing anything later requires rewriting the whole app.",
+      "glossary": [
+        {
+          "term": "Inward Dependency",
+          "definition": "Outer layers (HTTP, DB) depend on core Domain rules—never the reverse."
+        },
+        {
+          "term": "Port & Adapter",
+          "definition": "A clean interface defined by Domain (Port) and implemented by Infrastructure (Adapter)."
+        }
+      ]
+    },
+    "data_tenancy": {
+      "beginner_intro": "Multi-tenancy means multiple customer organizations share your app safely without ever seeing each other's data. Postgres Row-Level Security acts like a database-enforced lock on every row.",
+      "what_breaks_if_skipped": "Forgetting one `WHERE tenant_id = ...` filter in a single query leaks private customer data across organizations.",
+      "glossary": [
+        {
+          "term": "RLS (Row-Level Security)",
+          "definition": "A PostgreSQL rule that automatically filters every query by the active tenant_id."
+        },
+        {
+          "term": "UUIDv7",
+          "definition": "A time-ordered unique ID that prevents guessing URLs (/projects/1, /2) while keeping DB indexes fast."
+        }
+      ]
+    },
+    "api_security": {
+      "beginner_intro": "Think of your API pipeline like airport security: check crowd limits (IP Rate Limit) at the front door before checking passports (AuthN) or opening luggage (Payload Validation).",
+      "what_breaks_if_skipped": "Having no IP rate limit before login and validation lets attackers overload your password-hashing CPU; skipping Idempotency-Key can double-charge a customer on a retry.",
+      "glossary": [
+        {
+          "term": "Idempotency-Key",
+          "definition": "A unique client key ensuring retrying a payment request never charges the card twice."
+        },
+        {
+          "term": "Cursor Pagination",
+          "definition": "Fetching the next page using a pointer to the last item instead of slow OFFSET counting."
+        }
+      ]
+    },
+    "ai_architecture": {
+      "beginner_intro": "An AI agent is just a normal program with a loop that calls an LLM and tools. Keeping static instructions first lets the AI provider reuse its memory cache (KV cache), cutting cost and latency.",
+      "what_breaks_if_skipped": "Putting dynamic user docs before your system prompt busts the KV cache on every turn, and letting untrusted retrieved docs trigger refunds without approval creates prompt-injection risk.",
+      "glossary": [
+        {
+          "term": "KV Prompt Cache",
+          "definition": "Provider caching that reuses computation when the beginning (prefix) of your prompt stays identical."
+        },
+        {
+          "term": "Single-Loop Agent",
+          "definition": "One reasoning + tool loop with step/cost limits, simpler and faster than rigid multi-role splits."
+        }
+      ]
+    },
+    "ops_guardrails": {
+      "beginner_intro": "Two simple rules prevent most launch-day outages: never let a database hiccup restart your app container (/health/live), and build one complete vertical slice end-to-end before scaling out.",
+      "what_breaks_if_skipped": "If /health/live checks Postgres and Postgres blinks for 2 seconds, Kubernetes kills and restarts every healthy server in a cascading crash loop.",
+      "glossary": [
+        {
+          "term": "Liveness vs Readiness",
+          "definition": "Liveness checks if the process is stuck (restart); Readiness checks if it can serve traffic (pause traffic)."
+        },
+        {
+          "term": "Shared Threshold (>= 2)",
+          "definition": "Wait until at least two modules need the same code before moving it into shared/."
+        }
+      ]
+    }
+  },
+  "option_level_explanations": {
+    "one_way": {
+      "beginner": "Because changing your database, tenant isolation, or service split later is like moving a house's foundation, we compare 3 options carefully and write an ADR so future you knows why.",
+      "medium": "One-Way Doors lock in data schemas, network boundaries, or external contracts. They require comparing Option A/B/C across all 8 trade-off facets and defining a measurable revisit trigger.",
+      "expert": "Irreversible boundary/schema commitment: enforce anti-anchoring Option A/B/C, full 8-facet ledger (incl. exit strategy), and quantitative revisit trigger in ADR."
+    },
+    "two_way": {
+      "beginner": "A local choice hidden behind a clean interface—like swapping email providers—can be changed later without touching the rest of the app.",
+      "medium": "Two-Way Doors are isolated behind a domain port or module boundary so swapping implementations touches a single adapter.",
+      "expert": "Reversible adapter behind a domain port; keep ADR lightweight unless concrete SDK types leak past infrastructure/."
+    },
+    "option_a": {
+      "beginner": "Everything lives in one well-organized codebase and one Postgres database. You ship fast, avoid network bugs, and can still split a piece out later if you ever need to.",
+      "medium": "Keeps all domain modules in one deployable process with strict inward boundaries (`interfaces -> application -> domain <- infra`). All writes share one ACID PostgreSQL database.",
+      "expert": "Single deployable modular monolith, shared ACID PG instance, in-process port calls; 0/7 split gate. Enforce `A2`/`A3` via CI boundary-check to prevent schema/module coupling."
+    },
+    "option_b": {
+      "beginner": "Your main app handles fast web requests, while slow multi-step work (like 10-minute AI pipelines or human approvals) runs safely in a durable workflow engine that remembers where it stopped.",
+      "medium": "Pairs the modular monolith with a transactional Outbox and a durable workflow engine (Inngest / Trigger.dev / Temporal) for multi-step jobs spanning minutes or requiring human approval.",
+      "expert": "Monolith + Transactional Outbox + step-memoized workflow engine. Guarantees at-least-once relay -> require consumer dedup table and versioned workflow handlers for in-flight runs."
+    },
+    "option_c": {
+      "beginner": "Splitting into separate servers with separate databases gives teams independence, but adds network failures, harder debugging, and higher cloud bills. Only do this when >= 4/7 criteria apply.",
+      "medium": "Splits a bounded context into an independent deployable with its own database, CI/CD pipeline, and async event contracts. Only justified when >= 4/7 extraction criteria are YES.",
+      "expert": "Distributed service boundary (>= 4/7 gate). Requires OTel tracing, contract tests, Outbox + Saga compensation (no 2PC, lacks isolation), and independent SLO/on-call."
+    },
+    "modular_monolith": {
+      "beginner": "Think of folders by business feature (`billing/`, `projects/`), each with its own rules and clean doorway. Everything deploys together in one command and shares one Postgres database.",
+      "medium": "Modules (e.g. `projects/`, `billing/`, `auth/`) expose explicit application use cases and domain ports. Infrastructure adapters implement those ports; domain files never import Prisma, Drizzle, FastAPI, or Next.js.",
+      "expert": "In-process modular monolith (`UI -> App -> Domain <- Infra`). Zero RPC serialization tax, single ACID transaction boundary; enforce `A2`/`A3`/`A7` mechanically via `boundary-check` / `import-linter`."
+    },
+    "monolith_plus_workflow": {
+      "beginner": "Fast user clicks stay instant (<200ms) in the monolith, while slow AI or billing steps run in a durable workflow that can pause for human approval and retry safely if an API fails.",
+      "medium": "HTTP handlers stay fast (<200ms) while multi-minute AI pipelines, retries, and human-in-the-loop approvals run durably via a transactional Outbox and step-memoized workflow engine.",
+      "expert": "Monolith + Outbox + durable workflow engine (Inngest/Trigger.dev/Temporal). Store large payloads in S3/R2 (pass pointers), version workflow definitions, and key steps on `(entity_id, step, version)`."
+    },
+    "microservices": {
+      "beginner": "Separate apps with separate databases talking over the network. Great for big multi-team companies, but usually too heavy for small teams.",
+      "medium": "Each service owns its database, deployment pipeline, and SLO. Cross-service state uses transactional Outbox events and compensating Sagas instead of distributed 2PC.",
+      "expert": "Justified only at >= 4/7 extraction criteria. Enforces physical DB ownership, outbox-based eventual consistency, consumer idempotency tables, and explicit blast-radius bulkheads."
+    },
+    "pg_shared_rls": {
+      "beginner": "All customers share one Postgres database, and every row has a `tenant_id` stamp. Postgres Row-Level Security acts as an automatic lock so Tenant A can never read Tenant B's rows.",
+      "medium": "Every tenant-owned table includes `tenant_id` (composite PK/index `(tenant_id, id)`), enforced by Postgres Row-Level Security using `SET LOCAL app.current_tenant_id` from the verified server session.",
+      "expert": "Shared-table multi-tenancy with `(tenant_id, id)` UUIDv7 composite keys, `SET LOCAL` per transaction (PgBouncer transaction-mode safe), and RLS policies with `FORCE ROW LEVEL SECURITY` under a non-owner app role; never trust client-supplied `tenant_id` (`D4`)."
+    },
+    "pg_schema_per_tenant": {
+      "beginner": "Each customer organization gets its own private folder (schema) inside Postgres. Easier to export one customer's data, but every database update has to run N times.",
+      "medium": "Provisions a dedicated Postgres schema (`tenant_<id>`) per organization and switches `search_path` per request. Simplifies single-tenant export/restore at the cost of N-way DDL migrations.",
+      "expert": "Schema-per-tenant via `SET LOCAL search_path`. Watch PG `pg_class`/`pg_attribute` catalog bloat, pooler prepared-statement affinity, and N-way DDL migration fan-out above ~1k tenants."
+    },
+    "single_structured_call": {
+      "beginner": "No autonomous loop at all—just one predictable AI call that fills out a strict JSON form, while your normal code controls every step.",
+      "medium": "Application code owns 100% of control flow; the LLM is called as a bounded, schema-validated pure function for classification, extraction, or drafting.",
+      "expert": "Control-loop rung 2/3: constrained JSON Schema decoding with deterministic code/workflow orchestration. Zero loop variance, minimal P95 latency, trivial golden-dataset regression gating."
+    },
+    "single_loop_agent": {
+      "beginner": "One smart loop where the AI thinks, calls a tool, sees the result, and decides the next step—with hard limits on steps, time, and money, plus human approval before risky actions like refunds.",
+      "medium": "Replaces rigid 2023 Planner/Executor/Critic splits with one interleaved loop. Tools run in backend with isolated credentials; untrusted retrieved text cannot bypass deterministic/HITL approval on mutations.",
+      "expert": "Control-loop rung 4: single-loop interleaved reasoning + tool use. Enforce `max_steps`, per-turn timeout, per-tenant token quota, backend credential isolation, and deterministic/HITL gate on state mutations (`AI3`/`AI4`)."
+    },
+    "multi_agent": {
+      "beginner": "Multiple specialized AI agents working together. Only use this when tasks truly need separate permissions or parallel work, because passing messages between agents costs extra time and tokens.",
+      "medium": "Spawns specialized subagents with isolated context windows and scoped tools. Agents exchange compact goals and artifact pointers—never raw full transcripts.",
+      "expert": "Control-loop rung 5: justified only by context-window isolation, distinct tool/auth boundaries, or parallel exploration. Exchange compact state/artifact pointers; enforce global run budget."
+    },
+    "mvp": {
+      "beginner": "Keep it lean for your first real users: one app, one Postgres database, a 1-page plan, and one end-to-end slice built first.",
+      "medium": "Optimizes for shipping speed while locking down only true One-Way Doors (Postgres + RLS, managed auth, capability APIs). Skips distributed brokers and heavy ceremony.",
+      "expert": "MVP tier: 1-page Architecture Brief + 1-2 One-Way-Door ADRs + Walking Skeleton; single repo/deploy/DB, zero premature distribution."
+    },
+    "growth": {
+      "beginner": "You have paying customers or production AI traffic, so we add a failure table, an 8-question launch readiness check, and token/cost limits.",
+      "medium": "Adds explicit Failure Modes & Degradation tables, the 8-question Operational Readiness Gate, Outbox/workflow durability, and per-tenant AI cost ceilings.",
+      "expert": "Growth tier: full blueprint + API/data/failure matrices + 8-Q ops gate + 3-lens adversarial guard review + Outbox/workflow durability."
+    },
+    "scale": {
+      "beginner": "For large teams or strict enterprise compliance: we model 10x traffic/costs, tenant isolation, and zero-downtime rollout plans upfront.",
+      "medium": "Includes physical tenancy/isolation analysis, 10x DB connection & token cost modeling, canary/strangler-fig migration plans, and mandatory CI fitness functions.",
+      "expert": "Scale tier: Growth + tenancy isolation deep dive + 100/10k/1M & 10x cost/capacity curves + expand-contract/strangler-fig rollout + CI fitness gates."
+    },
+    "long_context_cache": {
+      "beginner": "If your docs fit in ~200k tokens, pass them directly in the cached prompt prefix instead of building and syncing a separate vector database.",
+      "medium": "Places the stable corpus in the cached prefix right after tools + system prompt. Eliminates chunking loss, stale embeddings, and vector DB ops.",
+      "expert": "Long-context + prefix-stable KV cache (<200k tokens): zero embedding sync lag, zero vector-store ops; enforce static prefix ordering before dynamic tail."
+    },
+    "agentic_search": {
+      "beginner": "Give the AI fast search tools (like ripgrep or SQL lookups) so it finds exact records in live data without stale vector copies.",
+      "medium": "Equip the loop with deterministic search tools (`ripgrep`, SQL, file read, API lookup) when precision over exact symbols/records matters.",
+      "expert": "Agentic search over canonical sources (ripgrep/SQL/API): high exactness, zero index staleness; bound tool-call fan-out and output truncation."
+    },
+    "hybrid_rag": {
+      "beginner": "For huge (>200k token) doc collections: combine keyword search + semantic search + reranking, while keeping Postgres as the real source of truth.",
+      "medium": "Combines BM25 keyword search + vector similarity + cross-encoder reranking. Embeddings remain derived indexes rebuilt from canonical Postgres/S3 data.",
+      "expert": "Hybrid BM25 + pgvector + contextual retrieval + reranker (>200k tokens). Enforce tenant_id filter pre-retrieval and Outbox/CDC index sync."
+    },
+    "capability_apis": {
+      "beginner": "Name endpoints after what the user is doing (like `POST /projects/{id}/archive`) instead of exposing raw database updates.",
+      "medium": "Each endpoint maps to an application use case with explicit invariants, AuthZ rules, and domain events instead of exposing raw table columns.",
+      "expert": "Intent-revealing capability endpoints (`D1`): encapsulate state transitions, backend AuthZ, and domain events inside application use cases."
+    },
+    "idempotency_key": {
+      "beginner": "If a user's Wi-Fi drops and they click 'Pay' twice, an Idempotency-Key guarantees they are only charged once.",
+      "medium": "Stores `(tenant_id, key, request_hash, status, response_payload, expires_at)` so network retries never double-charge or duplicate records.",
+      "expert": "Idempotency-Key state machine (`D2`): same key + hash mismatch -> 422, in_flight -> 409 + Retry-After, completed -> replay cached response."
+    },
+    "cursor_pagination": {
+      "beginner": "Return lists in pages using a bookmark cursor so loading page 500 stays just as fast as page 1.",
+      "medium": "Orders by `(created_at DESC, id DESC)` with an opaque base64 cursor so deep pages stay O(log N) via index seek instead of O(N) OFFSET scans.",
+      "expert": "Opaque keyset/cursor pagination (`D3`) with deterministic tie-breaker `(created_at, id)`; eliminates O(N) OFFSET scans and drift."
+    },
+    "managed_authn": {
+      "beginner": "Use a proven login provider (Clerk, WorkOS, Better Auth, Supabase) instead of writing password reset and MFA flows by hand.",
+      "medium": "Offloads password resets, MFA, SSO, and session rotation to proven providers; enforces RBAC/ReBAC strictly in backend domain logic.",
+      "expert": "Managed AuthN + backend-only AuthZ (`S2`, `S3`): Argon2id if local passwords exist; ReBAC (OpenFGA/SpiceDB) for fine-grained sharing graphs."
+    },
+    "health_split": {
+      "beginner": "Keep `/health/live` super simple (just 'is the server frozen?') so a brief database hiccup doesn't restart all your servers.",
+      "medium": "`/health/live` returns 200 if the event loop/process is alive. `/health/ready` checks critical-path DB readiness; non-critical features degrade gracefully.",
+      "expert": "Strict probe split (`O1`): `/health/live` has 0 external deps; `/health/ready` checks critical path only; `/health/deps` is internal diagnostics."
+    },
+    "walking_skeleton": {
+      "beginner": "Build one tiny complete feature from button click to database and back in week 1 so you prove all layers connect cleanly.",
+      "medium": "Exercises every architectural boundary (UI -> Auth -> Domain -> Postgres RLS -> External/AI mock -> CI test) in week 1 before horizontal scaling.",
+      "expert": "Vertical slice de-risking riskiest boundary first: validates AuthN, RLS tenant isolation, critical mutation/AI path, telemetry, and CI pipeline."
+    },
+    "shared_threshold": {
+      "beginner": "Don't create a `shared/` folder for just one feature—wait until at least two features genuinely need the same helper.",
+      "medium": "Keep code inside its owning module until at least 2 distinct modules need it, and enforce inward dependencies in CI.",
+      "expert": "Shared-module gate (`A4`: >= 2 distinct consumer modules) + CI boundary checks (`A2`/`A3`/`A7`) via `arch_cli.py boundary-check`."
+    },
+    "boundary_check": {
+      "beginner": "An automated script checks that your core business rules never accidentally import database or web framework code.",
+      "medium": "Scans JS/TS and Python source files for cycles (`A2`), `domain/` -> ORM/framework leaks (`A3`), and >500/>1000-line god files (`A7`).",
+      "expert": "Static AST/import graph enforcement (`A2`, `A3`, `A4`, `A7`) in CI alongside `dependency-cruiser` / `import-linter`."
+    },
+    "adr_check": {
+      "beginner": "Checks that every Architecture Decision Record is completely filled out and listed in `index.md`.",
+      "medium": "Ensures every ADR has Context, Options A/B/C, all 8 trade-off facets, Guardrails, and a Revisit Trigger with zero unresolved placeholders.",
+      "expert": "Deterministic ADR lint: enforces non-empty 8-facet table cells, selected metadata, zero placeholders, and `docs/architecture/index.md` sync."
+    },
+    "contract_tests": {
+      "beginner": "Automated tests that make sure changing an API response doesn't silently break the frontend or another service.",
+      "medium": "Validates request/response schemas and webhook/outbox payloads in CI so producers cannot silently break consumers.",
+      "expert": "Schema/contract verification (OpenAPI/Zod/Outbox event schemas) in CI preventing backwards-incompatible wire breaks."
+    },
+    "fix_before_merge": {
+      "beginner": "Any critical blocker (like missing rate limits or broken tenant isolation) stops the merge until it is fixed.",
+      "medium": "Every BLOCKER represents a production outage, security breach, or architectural lock-in hazard. Remediate before merge and re-run `boundary-check`.",
+      "expert": "Strict `NO-GO` gate on any unresolved `BLOCKER` (`S1`-`S5`, `O1`, `A2`/`A3`, `D2`/`D4`/`D5`, `AI3`-`AI5`) with mandatory post-fix `boundary-check`."
+    },
+    "staged_remediation": {
+      "beginner": "Only for non-production test branches: keep the code behind an off switch (feature flag) while fixing the blocker.",
+      "medium": "Allows merging behind a disabled feature flag on a staging-only branch while tracking BLOCKER remediation with an explicit owner.",
+      "expert": "Staging-only conditional merge behind disabled feature flag + tracked BLOCKER owner; forbidden on customer-facing/auth/billing paths."
+    },
+    "ops_gate": {
+      "beginner": "Answer 8 basic questions before launch—like 'how do we undo this deploy?' and 'how do we debug it without leaking user data?'",
+      "medium": "If you cannot answer how a feature is monitored, rolled back, failed safely, and debugged without PII in logs, it is not ready for growth/scale traffic.",
+      "expert": "8-Q Operational Readiness Gate (`O3`, `O5`, `O6`): low-cardinality SLIs, feature-flagged deploy/rollback, PII-free structured logs, DLQ/RPO recovery."
+    },
+    "cost_bounds": {
+      "beginner": "Set strict limits on AI steps and spending per customer so a bug or traffic spike can't create a surprise bill.",
+      "medium": "Super-linear token or DB cost curves at 10x traffic can bankrupt an AI SaaS overnight. Cap `max_steps`, timeouts, and per-tenant spend.",
+      "expert": "FinOps guardrails (`O4`, `AI4`, `AI6`): `max_steps`, per-turn/total timeouts, per-tenant token ceilings, and circuit-broken fallback from core SaaS paths."
+    },
+    "god_files": {
+      "beginner": "Break 1,000-line files into smaller, single-purpose files so changes are easier to read and less likely to break something else.",
+      "medium": "Files exceeding 500-1,000 lines accumulate tangled responsibilities and high merge-conflict blast radius.",
+      "expert": "Refactor `A7` god files (>500L HIGH, >1000L BLOCKER) into cohesive domain entities, application use cases, and thin adapters."
+    },
+    "yes": {
+      "beginner": "Attach the automated code scan results so the review cites exact file names and line numbers.",
+      "medium": "Grounds findings `A2`/`A3`/`A4`/`A7` in exact `file:line` output from `arch_cli.py boundary-check`.",
+      "expert": "Attach `arch_cli.py boundary-check --target . --json` output as objective evidence in the review report."
+    },
+    "no": {
+      "beginner": "Skip the code scan if you are only reviewing a written design idea before any code exists.",
+      "medium": "Use when reviewing a markdown proposal or RFC before source files exist.",
+      "expert": "Proposal-only `guard` run (no repo files yet); rely on the 3 isolated adversarial lenses against proposal text."
+    }
+  }
+}

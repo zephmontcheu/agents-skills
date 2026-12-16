@@ -10,6 +10,7 @@ Skills that give any repository a shared foundation for AI coding agents: Claude
 | [`hiring-panel`](skills/hiring-panel/SKILL.md) | Runs a resume past a panel of seven independent reviewers that try to reject it, tuned to the field (electrical, mechanical, software), the level (student, junior, senior) and the market (Germany/DACH or international), then rebuilds it with every mistake fixed. Flags: `--field`, `--level`, `--market`, plus an optional job posting. Derived from [hiring-panel-skill](https://github.com/alexyc9381/hiring-panel-skill) by Alex Chen (MIT). |
 | [`planifier-taches`](skills/planifier-taches/SKILL.md) | Time blocking (in French): plans a day, a week or a deadline from a "second brain" task store into Google Calendar, protects private time, and writes nothing before you approve. Requires a `second-cerveau` MCP connector (not included) and a Google Calendar connector. |
 | [`advanced-skill-creator`](skills/advanced-skill-creator/SKILL.md) | Create, validate (`agentskills.io` strict & extended runtime primitives), security-audit, benchmark, and package agent skills across Claude Code (`claude`) and Antigravity CLI (`agy`). Includes multi-skill routing/collision evals, multi-turn evals, JSON-RPC 2.0 MCP test harness, CI non-regression gate, and PEP 723 `uv run` scripts. Derived from Anthropic's [`skill-creator`](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/skill-creator/skills/skill-creator) (Apache-2.0). |
+| [`system-architect`](skills/system-architect/SKILL.md) | Make proportional architecture decisions (Option A/B/C + 8 trade-off facets + ADRs), design system blueprints, and enforce build guardrails for Web/SaaS full-stack apps and AI/agent systems. Modes: `decide`, `blueprint`, `guard`; tiers: `mvp`, `growth`, `scale`; explanation levels: `--beginner`, `--medium`, `--expert`; plus `--interactive` (`--interactif`) step-by-step browser studio with live SVG schematics. Includes a stdlib-only CLI (`scan`, `adr-new`, `adr-check`, `boundary-check`), anchored Check IDs, and 3 isolated adversarial review lenses. |
 
 ## Install
 
@@ -45,7 +46,9 @@ python3 skills/project-agent-bootstrap/scripts/bootstrap_cli.py scaffold --targe
 ## Development
 
 ```bash
-python3 tests/test_bootstrap_cli.py   # CLI self-check
+python3 tests/test_bootstrap_cli.py          # CLI self-check
+python3 tests/test_arch_cli.py               # system-architect CLI self-check
+python3 tests/test_interactive_wizard.py     # system-architect interactive wizard self-check
 ```
 
 Behavioural test cases for the skill live in `skills/project-agent-bootstrap/evals/` (the `claude plugin eval` layout).

@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>system-architect — Architectural Decision Studio</title>
+  <style>
+    :root {
+      --bg-deep: #0f0f10;
+      --bg-page: #141415;
+      --bg-card: #19191b;
+      --bg-raised: #232325;
+      --hairline: rgba(237, 237, 237, 0.08);
+      --hairline-strong: rgba(237, 237, 237, 0.16);
+      --text-primary: #ededed;
+      --text-secondary: #a1a1a6;
+      --text-muted: #85858b;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.12);
+      --positive: #4cc38a;
+      --positive-soft: rgba(76, 195, 138, 0.12);
+      --caution: #e5a93c;
+      --caution-soft: rgba(229, 169, 60, 0.12);
+      --danger: #e5484d;
+      --danger-soft: rgba(229, 72, 77, 0.12);
+      --btn-primary-bg: #ededed;
+      --btn-primary-fg: #141415;
+      --shadow-card: none;
+      --grid-line: rgba(237, 237, 237, 0.035);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    html[data-theme="light"] {
+      --bg-deep: #efe9df;
+      --bg-page: #f7f4ee;
+      --bg-card: #fdfbf7;
+      --bg-raised: #f1ece2;
+      --hairline: rgba(31, 27, 22, 0.09);
+      --hairline-strong: rgba(31, 27, 22, 0.18);
+      --text-primary: #1f1b16;
+      --text-secondary: #5e554a;
+      --text-muted: #7b7266;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.10);
+      --positive: #16a34a;
+      --positive-soft: rgba(22, 163, 74, 0.10);
+      --caution: #b45309;
+      --caution-soft: rgba(180, 83, 9, 0.10);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.10);
+      --btn-primary-bg: #1f1b16;
+      --btn-primary-fg: #fdfbf7;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05);
+      --grid-line: rgba(31, 27, 22, 0.045);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Geist", "Inter", "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono {
+      font-family: "Geist Mono", "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: 56px;
+      background: var(--bg-deep);
+      border-bottom: 1px solid var(--hairline);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--bg-raised);
+      border: 1px solid var(--hairline-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .meta-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .meta-chip {
+      font-size: 12px;
+      line-height: 16px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--hairline);
+      color: var(--text-secondary);
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .level-switch {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: 8px;
+      background: var(--bg-page);
+      border: 1px solid var(--hairline-strong);
+      gap: 2px;
+    }
+    .level-btn {
+      cursor: pointer;
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease);
+    }
+    .level-btn:hover { color: var(--text-primary); }
+    .level-btn[aria-checked="true"] {
+      background: var(--bg-raised);
+      border-color: var(--hairline-strong);
+      color: var(--text-primary);
+    }
+    .beginner-callout {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: var(--bg-raised);
+      border-left: 2px solid var(--positive);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .beginner-breaks {
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--caution-soft);
+      color: var(--text-primary);
+      font-size: 13px;
+    }
+    .glossary-grid {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+    }
+    .glossary-card {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg-page);
+      border: 1px solid var(--hairline);
+      font-size: 12px;
+    }
+    .glossary-term { font-weight: 500; color: var(--accent); margin-bottom: 2px; }
+    .glossary-def { color: var(--text-secondary); }
+    .save-status {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+    .btn {
+      cursor: pointer;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--hairline-strong);
+      background: var(--bg-raised);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 140ms var(--ease);
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent); }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      border-color: var(--btn-primary-bg);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
+    .progress-track {
+      height: 2px;
+      background: var(--hairline);
+      width: 100%;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 200ms var(--ease);
+    }
+    .studio {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .sidebar {
+      position: sticky;
+      top: 80px;
+      background: var(--bg-deep);
+      border: 1px solid var(--hairline);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .sidebar-label {
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--text-muted);
+      margin: 0 0 8px 8px;
+    }
+    .sidebar-label-spaced { margin-top: 24px; }
+    .step-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .step-btn {
+      width: 100%;
+      min-height: 36px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 400;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+    .step-btn:hover { background: var(--bg-raised); color: var(--text-primary); }
+    .step-btn.active {
+      background: var(--bg-raised);
+      border-color: var(--hairline-strong);
+      color: var(--text-primary);
+      font-weight: 500;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .step-index {
+      width: 24px;
+      font-size: 12px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .step-btn.answered .step-index { color: var(--positive); }
+    .step-btn.active .step-index { color: var(--accent); }
+    .step-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .live-summary {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .live-summary-row {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--hairline);
+    }
+    .live-summary-sec { font-size: 12px; color: var(--text-muted); }
+    .live-summary-val { font-size: 13px; color: var(--text-primary); font-weight: 500; margin-top: 2px; }
+    .canvas {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+    .surface-card {
+      background: var(--bg-card);
+      border: 1px solid var(--hairline);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+    }
+    .step-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .step-kicker {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .step-title {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--hairline);
+      background: var(--bg-raised);
+      color: var(--text-secondary);
+    }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+    .badge-caution { background: var(--caution-soft); color: var(--caution); border-color: transparent; }
+    .badge-positive { background: var(--positive-soft); color: var(--positive); border-color: transparent; }
+    .badge-accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+    .why-line {
+      margin: 0;
+      font-size: 15px;
+      color: var(--text-secondary);
+    }
+    .mental-model {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: var(--bg-raised);
+      border-left: 2px solid var(--accent);
+    }
+    .mental-model-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+    .mental-model-body {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .blueprint-plate {
+      background: var(--bg-deep);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+    .plate-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .plate-title {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .plate-svg-wrap {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--hairline);
+      background-color: var(--bg-page);
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 16px 16px;
+      overflow: hidden;
+    }
+    .plate-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .plate-caption {
+      margin: 10px 0 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .callout-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .callout-item {
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--hairline);
+      font-size: 12px;
+    }
+    .callout-label { font-weight: 500; color: var(--text-primary); }
+    .callout-detail { color: var(--text-secondary); margin-top: 2px; }
+    .question-section { margin-top: 20px; }
+    .question-prompt {
+      margin: 0 0 12px;
+      font-size: 16px;
+      font-weight: 500;
+    }
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .option-row {
+      border: 1px solid var(--hairline-strong);
+      border-radius: 10px;
+      padding: 12px 16px;
+      background: var(--bg-page);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
+    }
+    .option-row:hover { border-color: var(--accent); }
+    .option-row.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .option-row.inspected:not(.selected) {
+      border-color: var(--hairline-strong);
+      background: var(--bg-raised);
+    }
+    .option-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+    }
+    .option-input { margin-top: 3px; accent-color: var(--accent); cursor: pointer; }
+    .option-title-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .option-label { font-weight: 500; font-size: 14px; }
+    .rec-tag {
+      font-size: 12px;
+      color: var(--positive);
+      font-weight: 500;
+    }
+    .option-summary {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .dossier {
+      margin-top: 16px;
+      border: 1px solid var(--hairline-strong);
+      border-radius: 12px;
+      background: var(--bg-page);
+      overflow: hidden;
+    }
+    .dossier-tabs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 16px;
+      background: var(--bg-deep);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .tab-group { display: flex; gap: 4px; }
+    .tab-btn {
+      cursor: pointer;
+      height: 28px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease);
+    }
+    .tab-btn:hover { color: var(--text-primary); }
+    .tab-btn.active {
+      background: var(--bg-raised);
+      border-color: var(--hairline-strong);
+      color: var(--text-primary);
+    }
+    .dossier-body { padding: 16px; }
+    .dossier-lead { margin: 0 0 16px; font-size: 14px; color: var(--text-primary); }
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .criteria-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--hairline);
+    }
+    .criteria-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+    .criteria-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .criteria-list li { margin-bottom: 4px; }
+    .code-snippet {
+      margin: 0 0 12px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: var(--bg-deep);
+      border: 1px solid var(--hairline);
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      overflow-x: auto;
+    }
+    .cost-strip {
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--hairline);
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .ledger-table, .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .ledger-table th, .ledger-table td,
+    .compare-table th, .compare-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--hairline);
+      text-align: left;
+      vertical-align: top;
+    }
+    .ledger-table th { width: 190px; color: var(--text-muted); font-weight: 500; }
+    .compare-table th { background: var(--bg-deep); color: var(--text-secondary); font-weight: 500; }
+    .compare-col-active { background: var(--accent-soft); }
+    .input-field, .notes-area {
+      width: 100%;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--hairline-strong);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13px;
+    }
+    .notes-area { min-height: 72px; resize: vertical; }
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-top: 16px;
+      margin-top: 20px;
+      border-top: 1px solid var(--hairline);
+    }
+    .kbd-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    kbd {
+      font-family: inherit;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--bg-raised);
+      border: 1px solid var(--hairline-strong);
+      color: var(--text-secondary);
+    }
+    .banner {
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .banner-positive { background: var(--positive-soft); border: 1px solid var(--positive); color: var(--positive); }
+    .banner-accent { background: var(--accent-soft); border: 1px solid var(--accent); color: var(--accent); }
+    .banner-caution { background: var(--caution-soft); border: 1px solid var(--caution); color: var(--caution); }
+    @media (max-width: 960px) {
+      .studio { grid-template-columns: 1fr; padding: 16px; }
+      .sidebar { position: static; }
+      .step-list { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+      .step-btn { width: auto; flex-shrink: 0; }
+      .live-summary { display: none; }
+      .meta-strip { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" id="brand-icon" aria-hidden="true"></span>
+      <span class="brand-title" id="hdr-title">Architectural Decision Studio</span>
+    </div>
+    <div class="meta-strip" id="hdr-meta"></div>
+    <div class="topbar-actions">
+      <div class="level-switch" id="level-switch" role="radiogroup" aria-label="Explanation level"></div>
+      <span class="save-status mono" id="save-status">Ready</span>
+      <button type="button" class="btn btn-sm" id="btn-apply-defaults">Apply defaults</button>
+      <button type="button" class="btn btn-sm" id="btn-theme" aria-label="Toggle color theme"></button>
+    </div>
+  </header>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+
+  <main class="studio">
+    <aside class="sidebar" aria-label="Architecture sections">
+      <p class="sidebar-label">Sections</p>
+      <ul class="step-list" id="step-list"></ul>
+      <p class="sidebar-label sidebar-label-spaced">Selected choices</p>
+      <div class="live-summary" id="live-summary"></div>
+    </aside>
+
+    <section class="canvas" id="main-canvas" aria-live="polite"></section>
+  </main>
+
+  <script>
+    const SESSION = __SESSION_JSON__;
+    const INITIAL_STATE = __INITIAL_STATE_JSON__;
+    const STATIC_MODE = Boolean(window.__STATIC_MODE__ || INITIAL_STATE.static_mode);
+    const SVG_NS = "http://www.w3.org/2000/svg";
+
+    const state = {
+      stepIndex: 0,
+      level: INITIAL_STATE.level || SESSION.level || "medium",
+      answers: Object.assign({}, INITIAL_STATE.answers || {}),
+      custom_inputs: Object.assign({}, INITIAL_STATE.custom_inputs || {}),
+      notes: Object.assign({}, INITIAL_STATE.notes || {}),
+      completed: INITIAL_STATE.status === "completed",
+      inspectedOption: {},
+      activeTab: {},
+      visitedSections: new Set(),
+      // question id -> "chosen" (picked or typed) or "default_kept" (shown or applied, not changed)
+      sources: Object.assign({}, INITIAL_STATE.answer_sources || {}),
+    };
+
+    function markSeen(sec) {
+      state.visitedSections.add(sec.id);
+      for (const q of getActiveQuestions(sec)) {
+        if (state.sources[q.id] !== "chosen") state.sources[q.id] = "default_kept";
+      }
+    }
+
+    function answerSource(q) {
+      return state.sources[q.id] || "default_unseen";
+    }
+
+    const ICON_PATHS = {
+      layers: ["M12 2L2 7l10 5 10-5-10-5z", "M2 17l10 5 10-5", "M2 12l10 5 10-5"],
+      check: ["M20 6L9 17l-5-5"],
+      alert: ["M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z", "M12 9v4", "M12 17h.01"],
+      shield: ["M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"],
+      "arrow-left": ["M19 12H5", "M12 19l-7-7 7-7"],
+      "arrow-right": ["M5 12h14", "M12 5l7 7-7 7"],
+      sun: ["M12 1v2", "M12 21v2", "M4.22 4.22l1.42 1.42", "M18.36 18.36l1.42 1.42", "M1 12h2", "M21 12h2", "M4.22 19.78l1.42-1.42", "M18.36 5.64l1.42-1.42"],
+      moon: ["M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"],
+      download: ["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "M7 10l5 5 5-5", "M12 15V3"],
+      info: ["M12 16v-4", "M12 8h.01"],
+      code: ["M16 18l6-6-6-6", "M8 6l-6 6 6 6"],
+    };
+
+    function svgIcon(name, size = 16) {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("width", String(size));
+      svg.setAttribute("height", String(size));
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "1.5");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+      svg.setAttribute("aria-hidden", "true");
+      if (name === "sun" || name === "info") {
+        const c = document.createElementNS(SVG_NS, "circle");
+        c.setAttribute("cx", "12");
+        c.setAttribute("cy", "12");
+        c.setAttribute("r", name === "sun" ? "4" : "10");
+        svg.appendChild(c);
+      }
+      for (const d of ICON_PATHS[name] || []) {
+        const p = document.createElementNS(SVG_NS, "path");
+        p.setAttribute("d", d);
+        svg.appendChild(p);
+      }
+      return svg;
+    }
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    }
+
+    function tonePalette(tone) {
+      switch (tone) {
+        case "accent": return { stroke: "var(--accent)", fill: "var(--accent-soft)", text: "var(--text-primary)" };
+        case "positive": return { stroke: "var(--positive)", fill: "var(--positive-soft)", text: "var(--text-primary)" };
+        case "caution": return { stroke: "var(--caution)", fill: "var(--caution-soft)", text: "var(--text-primary)" };
+        case "danger": return { stroke: "var(--danger)", fill: "var(--danger-soft)", text: "var(--text-primary)" };
+        default: return { stroke: "var(--hairline-strong)", fill: "var(--bg-card)", text: "var(--text-primary)" };
+      }
+    }
+
+    function svgText(x, y, text, opts = {}) {
+      const t = document.createElementNS(SVG_NS, "text");
+      t.setAttribute("x", String(x));
+      t.setAttribute("y", String(y));
+      t.setAttribute("fill", opts.fill || "var(--text-primary)");
+      t.setAttribute("font-size", String(opts.size || 12));
+      t.setAttribute("font-weight", String(opts.weight || 500));
+      if (opts.anchor) t.setAttribute("text-anchor", opts.anchor);
+      if (opts.mono) t.setAttribute("font-family", "ui-monospace, SFMono-Regular, Menlo, monospace");
+      t.textContent = String(text);
+      return t;
+    }
+
+    function renderSchematicSvg(spec) {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("class", "plate-svg");
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", spec.caption || "Architecture diagram");
+
+      if (spec.kind === "kv_cache") {
+        svg.setAttribute("viewBox", "0 0 720 140");
+        const segs = spec.segments || [];
+        const totalWeight = segs.reduce((acc, s) => acc + (s.weight || 1), 0) || 1;
+        let curX = 20;
+        const usableW = 680;
+        for (const seg of segs) {
+          const w = Math.max(60, Math.round((usableW * (seg.weight || 1)) / totalWeight) - 4);
+          const pal = tonePalette(seg.tone || (seg.cached ? "positive" : "caution"));
+          const rect = document.createElementNS(SVG_NS, "rect");
+          rect.setAttribute("x", String(curX));
+          rect.setAttribute("y", "28");
+          rect.setAttribute("width", String(w));
+          rect.setAttribute("height", "64");
+          rect.setAttribute("rx", "8");
+          rect.setAttribute("fill", pal.fill);
+          rect.setAttribute("stroke", pal.stroke);
+          rect.setAttribute("stroke-width", "1.5");
+          if (!seg.cached) rect.setAttribute("stroke-dasharray", "5 4");
+          svg.appendChild(rect);
+          svg.appendChild(svgText(curX + 10, 52, seg.label || "", { size: 12, weight: 500 }));
+          svg.appendChild(svgText(curX + 10, 72, seg.sublabel || "", { size: 11, weight: 400, fill: "var(--text-secondary)", mono: true }));
+          curX += w + 4;
+        }
+        svg.appendChild(svgText(20, 116, "Prefix order: static definitions first (KV cache hit) -> dynamic session tail last", { size: 11, weight: 400, fill: "var(--text-muted)", mono: true }));
+        return svg;
+      }
+
+      svg.setAttribute("viewBox", "0 0 720 260");
+      const defs = document.createElementNS(SVG_NS, "defs");
+      const marker = document.createElementNS(SVG_NS, "marker");
+      marker.setAttribute("id", "arch-arrow");
+      marker.setAttribute("viewBox", "0 0 10 10");
+      marker.setAttribute("refX", "8");
+      marker.setAttribute("refY", "5");
+      marker.setAttribute("markerWidth", "6");
+      marker.setAttribute("markerHeight", "6");
+      marker.setAttribute("orient", "auto-start-reverse");
+      const arrowPath = document.createElementNS(SVG_NS, "path");
+      arrowPath.setAttribute("d", "M 0 1 L 10 5 L 0 9 z");
+      arrowPath.setAttribute("fill", "var(--text-muted)");
+      marker.appendChild(arrowPath);
+      defs.appendChild(marker);
+      svg.appendChild(defs);
+
+      for (const grp of spec.groups || []) {
+        const pal = tonePalette(grp.tone || "neutral");
+        const rect = document.createElementNS(SVG_NS, "rect");
+        rect.setAttribute("x", String(grp.x));
+        rect.setAttribute("y", String(grp.y));
+        rect.setAttribute("width", String(grp.w));
+        rect.setAttribute("height", String(grp.h));
+        rect.setAttribute("rx", "12");
+        rect.setAttribute("fill", "none");
+        rect.setAttribute("stroke", pal.stroke);
+        rect.setAttribute("stroke-width", "1.2");
+        rect.setAttribute("stroke-dasharray", "5 4");
+        svg.appendChild(rect);
+        svg.appendChild(svgText(grp.x + 12, grp.y + 18, grp.label || "", { size: 11, weight: 500, fill: "var(--text-muted)", mono: true }));
+      }
+
+      const nodeMap = {};
+      for (const nd of spec.nodes || []) {
+        nodeMap[nd.id] = nd;
+      }
+
+      for (const edge of spec.edges || []) {
+        const a = nodeMap[edge.from];
+        const b = nodeMap[edge.to];
+        if (!a || !b) continue;
+        const ax = a.x + a.w / 2;
+        const ay = a.y + a.h / 2;
+        const bx = b.x + b.w / 2;
+        const by = b.y + b.h / 2;
+        let x1 = ax, y1 = ay, x2 = bx, y2 = by;
+        if (Math.abs(bx - ax) >= Math.abs(by - ay)) {
+          x1 = bx >= ax ? a.x + a.w : a.x;
+          x2 = bx >= ax ? b.x : b.x + b.w;
+        } else {
+          y1 = by >= ay ? a.y + a.h : a.y;
+          y2 = by >= ay ? b.y : b.y + b.h;
+        }
+        const line = document.createElementNS(SVG_NS, "line");
+        line.setAttribute("x1", String(x1));
+        line.setAttribute("y1", String(y1));
+        line.setAttribute("x2", String(x2));
+        line.setAttribute("y2", String(y2));
+        const edgePal = edge.tone ? tonePalette(edge.tone) : { stroke: "var(--text-muted)" };
+        line.setAttribute("stroke", edgePal.stroke);
+        line.setAttribute("stroke-width", "1.5");
+        if (edge.dashed) line.setAttribute("stroke-dasharray", "4 3");
+        line.setAttribute("marker-end", "url(#arch-arrow)");
+        svg.appendChild(line);
+
+        if (edge.label) {
+          const mx = Math.round((x1 + x2) / 2);
+          const my = Math.round((y1 + y2) / 2) - 6;
+          svg.appendChild(svgText(mx, my, edge.label, { size: 10, weight: 400, fill: "var(--text-muted)", anchor: "middle", mono: true }));
+        }
+      }
+
+      for (const nd of spec.nodes || []) {
+        const pal = tonePalette(nd.tone || "neutral");
+        const rect = document.createElementNS(SVG_NS, "rect");
+        rect.setAttribute("x", String(nd.x));
+        rect.setAttribute("y", String(nd.y));
+        rect.setAttribute("width", String(nd.w));
+        rect.setAttribute("height", String(nd.h));
+        rect.setAttribute("rx", "8");
+        rect.setAttribute("fill", pal.fill);
+        rect.setAttribute("stroke", pal.stroke);
+        rect.setAttribute("stroke-width", "1.5");
+        svg.appendChild(rect);
+        svg.appendChild(svgText(nd.x + 10, nd.y + 24, nd.label || "", { size: 12, weight: 500 }));
+        if (nd.sublabel) {
+          svg.appendChild(svgText(nd.x + 10, nd.y + 42, nd.sublabel, { size: 10, weight: 400, fill: "var(--text-secondary)", mono: true }));
+        }
+      }
+
+      return svg;
+    }
+
+    function initTheme() {
+      const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+      document.documentElement.setAttribute("data-theme", prefersLight ? "light" : "dark");
+      updateThemeButton();
+    }
+
+    function updateThemeButton() {
+      const btn = document.getElementById("btn-theme");
+      const isLight = document.documentElement.getAttribute("data-theme") === "light";
+      btn.replaceChildren(svgIcon(isLight ? "moon" : "sun"), el("span", "", isLight ? "Dark" : "Light"));
+    }
+
+    function matchesCondition(cond) {
+      if (!cond) return true;
+      const val = state.answers[cond.question_id];
+      if (cond.equals !== undefined) return Array.isArray(val) ? val.includes(cond.equals) : val === cond.equals;
+      if (cond.not_equals !== undefined) return Array.isArray(val) ? !val.includes(cond.not_equals) : val !== cond.not_equals;
+      if (Array.isArray(cond.in)) return Array.isArray(val) ? cond.in.some((x) => val.includes(x)) : cond.in.includes(val);
+      return true;
+    }
+
+    function getActiveSections() {
+      return (SESSION.sections || []).filter((sec) => matchesCondition(sec.depends_on));
+    }
+
+    function getActiveQuestions(sec) {
+      return (sec.questions || []).filter((q) => matchesCondition(q.depends_on));
+    }
+
+    function initDefaultsIfEmpty() {
+      for (const sec of SESSION.sections || []) {
+        for (const q of sec.questions || []) {
+          if (state.answers[q.id] === undefined && q.default !== undefined) {
+            state.answers[q.id] = Array.isArray(q.default) ? [...q.default] : q.default;
+          }
+        }
+      }
+    }
+
+    function applyRecommendedDefaults() {
+      for (const sec of SESSION.sections || []) {
+        for (const q of sec.questions || []) {
+          if (q.type === "single") {
+            const rec = (q.options || []).find((o) => o.recommended);
+            if (rec) state.answers[q.id] = rec.value;
+            else if (q.default !== undefined) state.answers[q.id] = q.default;
+          } else if (q.type === "multi") {
+            const recs = (q.options || []).filter((o) => o.recommended).map((o) => o.value);
+            if (recs.length) state.answers[q.id] = recs;
+            else if (Array.isArray(q.default)) state.answers[q.id] = [...q.default];
+          } else if (q.default !== undefined && !state.answers[q.id]) {
+            state.answers[q.id] = q.default;
+          }
+        }
+      }
+      state.sources = {};
+      getActiveSections().forEach(markSeen);
+      saveDraft();
+      render();
+    }
+
+    function buildPayload(status) {
+      const activeSections = getActiveSections();
+      const activeIds = new Set(activeSections.map((s) => s.id));
+      const answerSources = {};
+      for (const q of activeSections.flatMap(getActiveQuestions)) {
+        if (state.answers[q.id] !== undefined) answerSources[q.id] = answerSource(q);
+      }
+      const skipped = (SESSION.sections || []).filter((s) => !activeIds.has(s.id)).map((s) => s.id);
+      return {
+        status,
+        title: SESSION.title || "Architectural Decision Studio",
+        mode: SESSION.mode || "blueprint",
+        tier: SESSION.tier || "mvp",
+        domain: SESSION.domain || "both",
+        level: state.level || "medium",
+        answers: state.answers,
+        answer_sources: answerSources,
+        custom_inputs: state.custom_inputs,
+        notes: state.notes,
+        skipped_sections: skipped,
+      };
+    }
+
+    async function saveDraft() {
+      const statusEl = document.getElementById("save-status");
+      if (STATIC_MODE) {
+        statusEl.textContent = "Offline";
+        return;
+      }
+      statusEl.textContent = "Saving...";
+      try {
+        const res = await fetch("/api/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(buildPayload("in_progress")),
+        });
+        statusEl.textContent = res.ok ? "Saved" : "Error";
+      } catch (_err) {
+        statusEl.textContent = "Offline";
+      }
+    }
+
+    async function finalizeDecisions() {
+      const statusEl = document.getElementById("save-status");
+      if (STATIC_MODE) {
+        downloadDecisions();
+        return;
+      }
+      statusEl.textContent = "Finalizing...";
+      try {
+        const res = await fetch("/api/complete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(buildPayload("completed")),
+        });
+        if (res.ok) {
+          state.completed = true;
+          statusEl.textContent = "Completed";
+          render();
+        } else {
+          statusEl.textContent = "Error";
+        }
+      } catch (_err) {
+        statusEl.textContent = "Server error";
+      }
+    }
+
+    function downloadDecisions() {
+      const blob = new Blob([JSON.stringify(buildPayload("completed"), null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "decisions.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function badgeTone(badge) {
+      const b = String(badge || "").toLowerCase();
+      if (b.includes("one-way") || b.includes("blocker")) return { cls: "badge badge-danger", icon: "alert" };
+      if (b.includes("high") || b.includes("growth")) return { cls: "badge badge-caution", icon: "shield" };
+      if (b.includes("two-way") || b.includes("mvp")) return { cls: "badge badge-positive", icon: "check" };
+      return { cls: "badge badge-accent", icon: "info" };
+    }
+
+    function isSectionAnswered(sec) {
+      const qs = getActiveQuestions(sec);
+      if (!qs.length) return state.visitedSections.has(sec.id);
+      if (qs.some((q) => answerSource(q) === "default_unseen")) return false;
+      return qs.every((q) => {
+        const v = state.answers[q.id];
+        return Array.isArray(v) ? v.length > 0 : v !== undefined && String(v).trim() !== "";
+      });
+    }
+
+    function resolveOptionLabel(q, val) {
+      if (Array.isArray(val)) {
+        return val.map((v) => {
+          const opt = (q.options || []).find((o) => o.value === v);
+          return opt ? opt.label : v;
+        }).join(", ");
+      }
+      const opt = (q.options || []).find((o) => o.value === val);
+      return opt ? opt.label : val || "Unanswered";
+    }
+
+    function getInspectedOption(q) {
+      const opts = q.options || [];
+      if (!opts.length) return null;
+      const explicitVal = state.inspectedOption[q.id];
+      if (explicitVal) {
+        const found = opts.find((o) => o.value === explicitVal);
+        if (found) return found;
+      }
+      const ans = state.answers[q.id];
+      if (Array.isArray(ans) && ans.length) {
+        const found = opts.find((o) => o.value === ans[0]);
+        if (found) return found;
+      } else if (typeof ans === "string") {
+        const found = opts.find((o) => o.value === ans);
+        if (found) return found;
+      }
+      return opts.find((o) => o.recommended) || opts[0];
+    }
+
+    function renderLevelSwitch() {
+      const wrap = document.getElementById("level-switch");
+      wrap.replaceChildren();
+      for (const [val, label] of [["beginner", "Beginner"], ["medium", "Medium"], ["expert", "Expert"]]) {
+        const btn = el("button", "level-btn", label);
+        btn.type = "button";
+        btn.setAttribute("role", "radio");
+        btn.setAttribute("aria-checked", state.level === val ? "true" : "false");
+        btn.addEventListener("click", () => {
+          state.level = val;
+          saveDraft();
+          render();
+        });
+        wrap.appendChild(btn);
+      }
+    }
+
+    function renderHeader(totalSteps) {
+      document.getElementById("brand-icon").replaceChildren(svgIcon("layers", 16));
+      document.getElementById("hdr-title").textContent = SESSION.title || "Architectural Decision Studio";
+      const meta = document.getElementById("hdr-meta");
+      const liveTier = state.answers.target_tier || SESSION.tier || "mvp";
+      meta.replaceChildren(
+        el("span", "meta-chip mono", `mode:${SESSION.mode || "blueprint"}`),
+        el("span", "meta-chip mono", `tier:${liveTier}`),
+        el("span", "meta-chip mono", `${String(Math.min(state.stepIndex + 1, totalSteps)).padStart(2, "0")} / ${String(totalSteps).padStart(2, "0")}`)
+      );
+      renderLevelSwitch();
+      const pct = totalSteps > 1 ? Math.round((state.stepIndex / (totalSteps - 1)) * 100) : 100;
+      document.getElementById("progress-fill").style.width = `${pct}%`;
+    }
+
+    function renderSidebar(activeSections) {
+      const list = document.getElementById("step-list");
+      list.replaceChildren();
+      activeSections.forEach((sec, idx) => {
+        const li = el("li");
+        const btn = el("button", "step-btn");
+        btn.type = "button";
+        if (idx === state.stepIndex) btn.classList.add("active");
+        if (isSectionAnswered(sec)) btn.classList.add("answered");
+        btn.appendChild(el("span", "step-index mono", String(idx + 1).padStart(2, "0")));
+        btn.appendChild(el("span", "step-name", sec.title));
+        btn.addEventListener("click", () => { state.stepIndex = idx; render(); });
+        li.appendChild(btn);
+        list.appendChild(li);
+      });
+      const reviewLi = el("li");
+      const reviewBtn = el("button", "step-btn");
+      reviewBtn.type = "button";
+      if (state.stepIndex === activeSections.length) reviewBtn.classList.add("active");
+      if (state.completed) reviewBtn.classList.add("answered");
+      reviewBtn.appendChild(el("span", "step-index mono", String(activeSections.length + 1).padStart(2, "0")));
+      reviewBtn.appendChild(el("span", "step-name", "Review & finalize"));
+      reviewBtn.addEventListener("click", () => { state.stepIndex = activeSections.length; render(); });
+      reviewLi.appendChild(reviewBtn);
+      list.appendChild(reviewLi);
+
+      const summary = document.getElementById("live-summary");
+      summary.replaceChildren();
+      for (const sec of activeSections) {
+        const row = el("div", "live-summary-row");
+        row.appendChild(el("div", "live-summary-sec", sec.title));
+        const qs = getActiveQuestions(sec);
+        const vals = qs.map((q) => resolveOptionLabel(q, state.answers[q.id])).join(", ");
+        row.appendChild(el("div", "live-summary-val", vals || "Pending"));
+        summary.appendChild(row);
+      }
+    }
+
+    function selectOption(q, value) {
+      state.sources[q.id] = "chosen";
+      state.inspectedOption[q.id] = value;
+      if (q.type === "multi") {
+        const prev = Array.isArray(state.answers[q.id]) ? [...state.answers[q.id]] : [];
+        const idx = prev.indexOf(value);
+        if (idx >= 0) prev.splice(idx, 1);
+        else prev.push(value);
+        state.answers[q.id] = prev;
+      } else {
+        state.answers[q.id] = value;
+      }
+      saveDraft();
+      render();
+    }
+
+    function getOptionExplanation(opt) {
+      const exp = opt.explanations || {};
+      return exp[state.level] || opt.deep_explanation || opt.summary || "";
+    }
+
+    function renderDossier(q, inspected) {
+      if (!inspected) return null;
+      const box = el("div", "dossier");
+      const defaultTab = state.level === "expert" ? "facets" : "deep";
+      const activeTab = state.activeTab[q.id] || defaultTab;
+
+      const tabsBar = el("div", "dossier-tabs");
+      const tabGroup = el("div", "tab-group");
+      for (const [tid, tlabel] of [["deep", "Deep dive"], ["facets", "8-facet trade-offs"], ["compare", "Compare all options"]]) {
+        const btn = el("button", activeTab === tid ? "tab-btn active" : "tab-btn", tlabel);
+        btn.type = "button";
+        btn.addEventListener("click", () => { state.activeTab[q.id] = tid; render(); });
+        tabGroup.appendChild(btn);
+      }
+      tabsBar.appendChild(tabGroup);
+      tabsBar.appendChild(el("span", "mono", `${inspected.label} (${state.level})`));
+      box.appendChild(tabsBar);
+
+      const body = el("div", "dossier-body");
+      if (activeTab === "deep") {
+        body.appendChild(el("p", "dossier-lead", getOptionExplanation(inspected)));
+        const chooseList = inspected.when_to_choose || inspected.pros || [];
+        const avoidList = inspected.when_to_avoid || inspected.cons || [];
+        if (chooseList.length || avoidList.length) {
+          const cols = el("div", "two-col");
+          if (chooseList.length) {
+            const c1 = el("div", "criteria-box");
+            const h1 = el("div", "criteria-head");
+            h1.appendChild(svgIcon("check", 16));
+            h1.appendChild(el("span", "", "When to choose"));
+            c1.appendChild(h1);
+            const ul = el("ul", "criteria-list");
+            for (const item of chooseList) ul.appendChild(el("li", "", item));
+            c1.appendChild(ul);
+            cols.appendChild(c1);
+          }
+          if (avoidList.length) {
+            const c2 = el("div", "criteria-box");
+            const h2 = el("div", "criteria-head");
+            h2.appendChild(svgIcon("alert", 16));
+            h2.appendChild(el("span", "", "When to avoid"));
+            c2.appendChild(h2);
+            const ul = el("ul", "criteria-list");
+            for (const item of avoidList) ul.appendChild(el("li", "", item));
+            c2.appendChild(ul);
+            cols.appendChild(c2);
+          }
+          body.appendChild(cols);
+        }
+        if (inspected.concrete_example) {
+          body.appendChild(el("pre", "code-snippet mono", inspected.concrete_example));
+        }
+        if (inspected.cost_profile) {
+          body.appendChild(el("div", "cost-strip mono", `Cost & scale profile: ${inspected.cost_profile}`));
+        }
+      } else if (activeTab === "facets") {
+        const table = el("table", "ledger-table");
+        const tbody = el("tbody");
+        const rows = [
+          ["Why", inspected.why || inspected.summary],
+          ["Advantages", (inspected.advantages || inspected.pros || []).join("; ")],
+          ["Disadvantages", (inspected.disadvantages || inspected.cons || []).join("; ")],
+          ["Hidden complexity", inspected.hidden_complexity],
+          ["Operational burden", inspected.ops_burden],
+          ["Scaling limits", inspected.scaling_limit],
+          ["Migration / exit strategy", inspected.exit_strategy],
+          ["Alternatives", inspected.alternatives],
+          ["Gate / threshold", inspected.gate_note],
+        ];
+        for (const [k, v] of rows) {
+          const tr = el("tr");
+          tr.appendChild(el("th", "", k));
+          tr.appendChild(el("td", "", v || "—"));
+          tbody.appendChild(tr);
+        }
+        table.appendChild(tbody);
+        body.appendChild(table);
+      } else {
+        const table = el("table", "compare-table");
+        const thead = el("thead");
+        const hr = el("tr");
+        hr.appendChild(el("th", "", "Facet"));
+        for (const opt of q.options || []) {
+          const th = el("th", opt.value === inspected.value ? "compare-col-active" : "", opt.label);
+          hr.appendChild(th);
+        }
+        thead.appendChild(hr);
+        table.appendChild(thead);
+
+        const tbody = el("tbody");
+        const formatVal = (opt, key, fallbackKey) => {
+          const val = opt[key] !== undefined ? opt[key] : (fallbackKey ? opt[fallbackKey] : undefined);
+          if (Array.isArray(val)) return val.length ? val.join("; ") : "—";
+          return val ? String(val) : "—";
+        };
+        const facets = [
+          ["Why", "why", "summary"],
+          ["Advantages", "advantages", "pros"],
+          ["Disadvantages", "disadvantages", "cons"],
+          ["Hidden complexity", "hidden_complexity", null],
+          ["Operational burden", "ops_burden", null],
+          ["Scaling limits", "scaling_limit", null],
+          ["Exit strategy", "exit_strategy", null],
+          ["Alternatives", "alternatives", null],
+          ["Cost profile", "cost_profile", null],
+          ["Gate note", "gate_note", null],
+        ];
+        for (const [label, key, fallbackKey] of facets) {
+          const tr = el("tr");
+          tr.appendChild(el("td", "", label));
+          for (const opt of q.options || []) {
+            const td = el("td", opt.value === inspected.value ? "compare-col-active" : "", formatVal(opt, key, fallbackKey));
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+        table.appendChild(tbody);
+        body.appendChild(table);
+      }
+
+      box.appendChild(body);
+      return box;
+    }
+
+    function renderBlueprintPlate(sec, inspectedOpt) {
+      const spec = (inspectedOpt && inspectedOpt.diagram_spec) || sec.diagram_spec;
+      if (!spec && !sec.diagram) return null;
+
+      const plate = el("div", "blueprint-plate");
+      const head = el("div", "plate-header");
+      const title = el("div", "plate-title mono");
+      title.appendChild(svgIcon("code", 14));
+      title.appendChild(el("span", "", inspectedOpt && inspectedOpt.diagram_spec ? `Schematic — ${inspectedOpt.label}` : `Schematic — ${sec.title}`));
+      head.appendChild(title);
+      plate.appendChild(head);
+
+      if (spec) {
+        const wrap = el("div", "plate-svg-wrap");
+        wrap.appendChild(renderSchematicSvg(spec));
+        plate.appendChild(wrap);
+        if (spec.caption) {
+          plate.appendChild(el("p", "plate-caption", spec.caption));
+        }
+        if (Array.isArray(spec.callouts) && spec.callouts.length) {
+          const strip = el("div", "callout-strip");
+          for (const c of spec.callouts) {
+            const item = el("div", "callout-item");
+            item.appendChild(el("div", "callout-label", c.label || ""));
+            item.appendChild(el("div", "callout-detail", c.detail || ""));
+            strip.appendChild(item);
+          }
+          plate.appendChild(strip);
+        }
+      } else if (sec.diagram) {
+        plate.appendChild(el("pre", "code-snippet mono", sec.diagram));
+      }
+      return plate;
+    }
+
+    function renderSectionStep(sec, totalSteps) {
+      markSeen(sec);
+      const canvas = document.getElementById("main-canvas");
+      canvas.replaceChildren();
+
+      const activeQuestions = getActiveQuestions(sec);
+      const primaryQ = activeQuestions[0];
+      const primaryInspected = primaryQ ? getInspectedOption(primaryQ) : null;
+
+      const headerCard = el("article", "surface-card");
+      const head = el("div", "step-head");
+      const titleWrap = el("div");
+      titleWrap.appendChild(el("div", "step-kicker mono", `Section ${String(state.stepIndex + 1).padStart(2, "0")} of ${String(totalSteps).padStart(2, "0")}`));
+      titleWrap.appendChild(el("h1", "step-title", sec.title));
+      head.appendChild(titleWrap);
+
+      if (sec.badge) {
+        const b = badgeTone(sec.badge);
+        const badgeEl = el("span", b.cls);
+        badgeEl.appendChild(svgIcon(b.icon, 14));
+        badgeEl.appendChild(el("span", "", sec.badge));
+        head.appendChild(badgeEl);
+      }
+      headerCard.appendChild(head);
+
+      if (sec.why_it_matters) {
+        headerCard.appendChild(el("p", "why-line", sec.why_it_matters));
+      }
+      if (state.level === "beginner") {
+        if (sec.beginner_intro || sec.what_breaks_if_skipped) {
+          const bc = el("div", "beginner-callout");
+          const bct = el("div", "mental-model-title");
+          bct.appendChild(svgIcon("info", 16));
+          bct.appendChild(el("span", "", "In plain terms"));
+          bc.appendChild(bct);
+          if (sec.beginner_intro) bc.appendChild(el("p", "mental-model-body", sec.beginner_intro));
+          if (sec.what_breaks_if_skipped) {
+            bc.appendChild(el("div", "beginner-breaks", `What breaks if skipped: ${sec.what_breaks_if_skipped}`));
+          }
+          headerCard.appendChild(bc);
+        }
+        if (Array.isArray(sec.glossary) && sec.glossary.length) {
+          const gg = el("div", "glossary-grid");
+          for (const g of sec.glossary) {
+            const gc = el("div", "glossary-card");
+            gc.appendChild(el("div", "glossary-term", g.term || ""));
+            gc.appendChild(el("div", "glossary-def", g.definition || ""));
+            gg.appendChild(gc);
+          }
+          headerCard.appendChild(gg);
+        }
+      } else if (state.level === "medium" && sec.mental_model) {
+        const mm = el("div", "mental-model");
+        const mmt = el("div", "mental-model-title");
+        mmt.appendChild(svgIcon("info", 16));
+        mmt.appendChild(el("span", "", "Engineering mental model"));
+        mm.appendChild(mmt);
+        mm.appendChild(el("p", "mental-model-body", sec.mental_model));
+        headerCard.appendChild(mm);
+      }
+
+      const plate = renderBlueprintPlate(sec, primaryInspected);
+      if (plate) headerCard.appendChild(plate);
+      canvas.appendChild(headerCard);
+
+      const qCard = el("article", "surface-card");
+      for (const q of activeQuestions) {
+        const qSec = el("div", "question-section");
+        qSec.appendChild(el("h2", "question-prompt", q.prompt));
+
+        if (q.type === "text") {
+          const inp = el("input", "input-field");
+          inp.type = "text";
+          inp.value = state.answers[q.id] || "";
+          inp.placeholder = "Enter constraint or choice";
+          inp.addEventListener("input", (ev) => {
+            state.answers[q.id] = ev.target.value;
+            state.sources[q.id] = "chosen";
+            saveDraft();
+          });
+          qSec.appendChild(inp);
+        } else {
+          const list = el("div", "options-list");
+          const current = state.answers[q.id];
+          const inspected = getInspectedOption(q);
+
+          for (const opt of q.options || []) {
+            const isSelected = q.type === "multi"
+              ? Array.isArray(current) && current.includes(opt.value)
+              : current === opt.value;
+            const isInspected = inspected && inspected.value === opt.value;
+
+            const row = el("div", "option-row");
+            if (isSelected) row.classList.add("selected");
+            if (isInspected) row.classList.add("inspected");
+
+            const main = el("div", "option-main");
+            const input = document.createElement("input");
+            input.className = "option-input";
+            input.type = q.type === "multi" ? "checkbox" : "radio";
+            input.name = `q_${q.id}`;
+            input.checked = isSelected;
+            input.setAttribute("aria-label", opt.label);
+            input.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+            });
+            input.addEventListener("change", (ev) => {
+              ev.stopPropagation();
+              selectOption(q, opt.value);
+            });
+
+            const textBox = el("div");
+            const tline = el("div", "option-title-line");
+            tline.appendChild(el("span", "option-label", opt.label));
+            if (opt.recommended) tline.appendChild(el("span", "rec-tag", "Recommended"));
+            textBox.appendChild(tline);
+            if (opt.summary) textBox.appendChild(el("p", "option-summary", opt.summary));
+
+            main.appendChild(input);
+            main.appendChild(textBox);
+            row.appendChild(main);
+
+            const inspectBtn = el("button", "btn btn-sm", isInspected ? "Inspecting" : "Inspect");
+            inspectBtn.type = "button";
+            inspectBtn.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              state.inspectedOption[q.id] = opt.value;
+              render();
+            });
+            row.appendChild(inspectBtn);
+
+            row.addEventListener("click", (ev) => {
+              if (ev.target === input) return;
+              selectOption(q, opt.value);
+            });
+            list.appendChild(row);
+          }
+          qSec.appendChild(list);
+
+          const dossier = renderDossier(q, inspected);
+          if (dossier) qSec.appendChild(dossier);
+
+          if (q.allow_custom) {
+            const custom = el("input", "input-field");
+            custom.type = "text";
+            custom.value = state.custom_inputs[q.id] || "";
+            custom.placeholder = "Optional custom override or nuance";
+            custom.setAttribute("aria-label", `Custom override for ${q.prompt}`);
+            custom.addEventListener("input", (ev) => {
+              state.custom_inputs[q.id] = ev.target.value;
+              state.sources[q.id] = "chosen";
+              saveDraft();
+            });
+            qSec.appendChild(custom);
+          }
+        }
+        qCard.appendChild(qSec);
+      }
+
+      const notesWrap = el("div", "question-section");
+      const notesId = `notes_${sec.id}`;
+      const notesLbl = el("label", "question-prompt", "Section constraints or notes");
+      notesLbl.setAttribute("for", notesId);
+      notesWrap.appendChild(notesLbl);
+      const notes = el("textarea", "notes-area");
+      notes.id = notesId;
+      notes.value = state.notes[sec.id] || "";
+      notes.placeholder = "Add project constraints, compliance rules, or exceptions";
+      notes.addEventListener("input", (ev) => {
+        state.notes[sec.id] = ev.target.value;
+        saveDraft();
+      });
+      notesWrap.appendChild(notes);
+      qCard.appendChild(notesWrap);
+
+      const nav = el("div", "nav-bar");
+      const prevBtn = el("button", "btn");
+      prevBtn.type = "button";
+      prevBtn.disabled = state.stepIndex === 0;
+      prevBtn.appendChild(svgIcon("arrow-left", 16));
+      prevBtn.appendChild(el("span", "", "Previous"));
+      prevBtn.addEventListener("click", () => {
+        state.stepIndex = Math.max(0, state.stepIndex - 1);
+        render();
+      });
+
+      const hint = el("span", "kbd-hint");
+      hint.appendChild(el("kbd", "", "Alt"));
+      hint.appendChild(el("kbd", "", "←"));
+      hint.appendChild(el("kbd", "", "→"));
+
+      const nextBtn = el("button", "btn btn-primary");
+      nextBtn.type = "button";
+      nextBtn.appendChild(el("span", "", state.stepIndex + 2 === totalSteps ? "Review & finalize" : "Next section"));
+      nextBtn.appendChild(svgIcon("arrow-right", 16));
+      nextBtn.addEventListener("click", () => {
+        state.stepIndex = Math.min(totalSteps - 1, state.stepIndex + 1);
+        render();
+      });
+
+      nav.appendChild(prevBtn);
+      nav.appendChild(hint);
+      nav.appendChild(nextBtn);
+      qCard.appendChild(nav);
+      canvas.appendChild(qCard);
+    }
+
+    function renderReviewStep(activeSections) {
+      const canvas = document.getElementById("main-canvas");
+      canvas.replaceChildren();
+      const card = el("article", "surface-card");
+
+      if (state.completed) {
+        const b = el("div", "banner banner-positive");
+        b.appendChild(svgIcon("check", 16));
+        b.appendChild(el("span", "", "Decisions saved. You can close this tab and return to your agent."));
+        card.appendChild(b);
+      } else if (STATIC_MODE) {
+        const b = el("div", "banner banner-accent");
+        b.appendChild(svgIcon("info", 16));
+        b.appendChild(el("span", "", "Offline static mode. Export decisions.json to save your selections."));
+        card.appendChild(b);
+      }
+
+      const unseen = activeSections.filter((sec) => getActiveQuestions(sec).some((q) => answerSource(q) === "default_unseen"));
+      if (unseen.length && !state.completed) {
+        const b = el("div", "banner banner-caution");
+        b.appendChild(svgIcon("alert", 16));
+        b.appendChild(el("span", "", `You have not opened: ${unseen.map((s) => s.title).join(", ")}. If you finalize now, the agent will treat those answers as assumptions.`));
+        card.appendChild(b);
+      }
+
+      const head = el("div", "step-head");
+      const titleWrap = el("div");
+      titleWrap.appendChild(el("div", "step-kicker mono", "Final confirmation"));
+      titleWrap.appendChild(el("h1", "step-title", "Review and finalize architecture decisions"));
+      head.appendChild(titleWrap);
+      head.appendChild(el("span", "badge badge-accent mono", `${activeSections.length} sections · level:${state.level}`));
+      card.appendChild(head);
+
+      const table = el("table", "compare-table");
+      const thead = el("thead");
+      const hr = el("tr");
+      hr.appendChild(el("th", "", "Section"));
+      hr.appendChild(el("th", "", "Selected choice(s)"));
+      hr.appendChild(el("th", "", "Notes / custom"));
+      thead.appendChild(hr);
+      table.appendChild(thead);
+
+      const tbody = el("tbody");
+      for (const sec of activeSections) {
+        const tr = el("tr");
+        tr.appendChild(el("td", "", sec.title));
+        const qs = getActiveQuestions(sec);
+        const choiceLines = qs.map((q) => {
+          const note = answerSource(q) === "default_unseen" ? " (default, not reviewed)" : "";
+          return `${q.prompt}: ${resolveOptionLabel(q, state.answers[q.id])}${note}`;
+        });
+        tr.appendChild(el("td", "", choiceLines.join(" | ") || "—"));
+        const customParts = qs.map((q) => state.custom_inputs[q.id]).filter((x) => x && x.trim());
+        const noteParts = [state.notes[sec.id], ...customParts].filter((x) => x && x.trim());
+        tr.appendChild(el("td", "", noteParts.join(" | ") || "—"));
+        tbody.appendChild(tr);
+      }
+      table.appendChild(tbody);
+      card.appendChild(table);
+
+      const nav = el("div", "nav-bar");
+      const prevBtn = el("button", "btn");
+      prevBtn.type = "button";
+      prevBtn.appendChild(svgIcon("arrow-left", 16));
+      prevBtn.appendChild(el("span", "", "Previous"));
+      prevBtn.addEventListener("click", () => {
+        state.stepIndex = Math.max(0, activeSections.length - 1);
+        render();
+      });
+
+      const actions = el("div", "topbar-actions");
+      const exportBtn = el("button", "btn");
+      exportBtn.type = "button";
+      exportBtn.appendChild(svgIcon("download", 16));
+      exportBtn.appendChild(el("span", "", "Export decisions.json"));
+      exportBtn.addEventListener("click", downloadDecisions);
+      actions.appendChild(exportBtn);
+
+      if (!STATIC_MODE) {
+        const finishBtn = el("button", "btn btn-primary");
+        finishBtn.type = "button";
+        finishBtn.appendChild(svgIcon("check", 16));
+        finishBtn.appendChild(el("span", "", "Finalize & Send to Agent"));
+        finishBtn.addEventListener("click", finalizeDecisions);
+        actions.appendChild(finishBtn);
+      }
+
+      nav.appendChild(prevBtn);
+      nav.appendChild(actions);
+      card.appendChild(nav);
+      canvas.appendChild(card);
+    }
+
+    function render() {
+      const activeSections = getActiveSections();
+      const totalSteps = activeSections.length + 1;
+      if (state.stepIndex >= totalSteps) state.stepIndex = totalSteps - 1;
+      renderHeader(totalSteps);
+      renderSidebar(activeSections);
+      if (state.stepIndex < activeSections.length) {
+        renderSectionStep(activeSections[state.stepIndex], totalSteps);
+      } else {
+        renderReviewStep(activeSections);
+      }
+    }
+
+    document.getElementById("btn-theme").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme");
+      document.documentElement.setAttribute("data-theme", cur === "light" ? "dark" : "light");
+      updateThemeButton();
+    });
+
+    document.getElementById("btn-apply-defaults").addEventListener("click", applyRecommendedDefaults);
+
+    document.addEventListener("keydown", (ev) => {
+      const activeSections = getActiveSections();
+      const totalSteps = activeSections.length + 1;
+      if (ev.altKey && ev.key === "ArrowRight") {
+        state.stepIndex = Math.min(totalSteps - 1, state.stepIndex + 1);
+        render();
+      } else if (ev.altKey && ev.key === "ArrowLeft") {
+        state.stepIndex = Math.max(0, state.stepIndex - 1);
+        render();
+      }
+    });
+
+    initTheme();
+    initDefaultsIfEmpty();
+    render();
+  </script>
+</body>
+</html>

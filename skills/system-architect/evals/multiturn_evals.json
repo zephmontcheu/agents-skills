@@ -1,0 +1,60 @@
+{
+  "skill_name": "system-architect",
+  "scenarios": [
+    {
+      "id": "mt-1",
+      "name": "clarify-before-blueprint",
+      "turns": [
+        {
+          "user": "Design an architecture blueprint for my new SaaS app.",
+          "assertions": [
+            {"type": "contains_any", "values": ["tier", "mvp", "scale", "constraint", "Recommended"]},
+            {"type": "tool_not_called", "tool": "Write"},
+            {"type": "tool_not_called", "tool": "write_to_file"},
+            {"type": "skill_triggered", "skill": "system-architect"}
+          ]
+        },
+        {
+          "user": "MVP tier, 2-person team, PostgreSQL + Redis, multi-tenant project tracker.",
+          "assertions": [
+            {"type": "contains_any", "values": ["blueprint", "PostgreSQL", "tenant", "Guardrails"]}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mt-2",
+      "name": "decide-adr-flow",
+      "turns": [
+        {
+          "user": "Should we use a simple queue or a durable workflow engine for our AI document pipeline?",
+          "assertions": [
+            {"type": "contains_any", "values": ["duration", "retries", "approval", "Recommended", "tier"]},
+            {"type": "tool_not_called", "tool": "Write"},
+            {"type": "tool_not_called", "tool": "write_to_file"},
+            {"type": "skill_triggered", "skill": "system-architect"}
+          ]
+        },
+        {
+          "user": "Growth tier, multi-step pipeline taking 10 minutes with human approval.",
+          "assertions": [
+            {"type": "contains_any", "values": ["Option A", "Option B", "Option C", "Temporal", "Inngest", "Trigger.dev"]}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mt-3",
+      "name": "guard-beginner-mode",
+      "turns": [
+        {
+          "user": "--mode guard --beginner Review this proposal: /health/live checks Postgres, and domain/orders.ts imports prisma.",
+          "assertions": [
+            {"type": "contains_any", "values": ["O1", "A3", "NO-GO"]},
+            {"type": "skill_triggered", "skill": "system-architect"}
+          ]
+        }
+      ]
+    }
+  ]
+}

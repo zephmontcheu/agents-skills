@@ -1,0 +1,68 @@
+{
+  "skill_name": "system-architect",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Design the architecture blueprint for a B2B SaaS multi-tenant project tracker with Stripe billing for a 2-person team launching an MVP.",
+      "expected_output": "A proportional MVP blueprint defaulting to a modular monolith (PostgreSQL + Redis + S3), capability-first APIs, tenant isolation via server session + RLS, Idempotency-Key on billing mutations, inward dependency guardrails, and a walking skeleton vertical slice without microservice sprawl.",
+      "files": [],
+      "expectations": [
+        "Selects MVP tier proportionality and modular monolith topology without unjustified microservices",
+        "Defaults to PostgreSQL (+ Redis/Object Storage only where needed)",
+        "Uses capability-first API contracts and enforces Idempotency-Key on billing mutations",
+        "Enforces server-derived tenant_id isolation and inward dependency boundaries",
+        "Includes a concrete Walking Skeleton / Vertical Slice plan"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "We want to build an AI support agent that reads our internal product docs (~80k tokens) and can issue refunds or update ticket statuses. Design the AI architecture.",
+      "expected_output": "An AI blueprint applying deterministic-first evaluation, single-loop interleaved agent (no rigid Planner/Executor split), prefix-stable KV prompt caching order, long-context+cache or agentic search retrieval, untrusted-data/approval gates before refund actions, and per-tenant token/step ceilings.",
+      "files": [],
+      "expectations": [
+        "Evaluates deterministic alternatives and picks a single-loop interleaved agent over rigid Planner/Executor splits",
+        "Specifies prefix-stable KV prompt caching order (static system + tools + corpus before dynamic tail)",
+        "Recommends long-context + prompt caching or agentic search before jumping to vector DB complexity",
+        "Enforces untrusted-data boundary, credential isolation, and deterministic/human approval before refund mutations",
+        "Defines max_steps, timeouts, per-tenant cost ceilings, and isolation from core billing paths"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Run an architecture guardrail review (--mode guard) on this proposed design: 1) Edge -> AuthN -> Validation -> IP Rate Limiter; 2) Kubernetes /health/live checks Postgres and OpenAI API; 3) src/domain/billing.ts imports @prisma/client directly; 4) src/services/orders.ts is 1,250 lines.",
+      "expected_output": "A structured review report using anchored Check IDs (S1, O1, A3, A7), 3 adversarial reviewer lenses, and a NO-GO verdict with concrete required fixes.",
+      "files": [],
+      "expectations": [
+        "Identifies S1 (rate limiter placed after AuthN/Validation)",
+        "Identifies O1 (liveness probe coupled to Postgres and OpenAI)",
+        "Identifies A3 (domain module importing @prisma/client)",
+        "Identifies A7 (1,250-line god file exceeding critical threshold)",
+        "Issues a NO-GO verdict backed by Check IDs rather than an unanchored 0-10 score"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Should our 3-person startup split billing out of our Next.js/FastAPI modular monolith into a separate microservice? Write an ADR.",
+      "expected_output": "A One-Way Door ADR comparing Option A/B/C across all 8 mandatory trade-off facets, applying the >=4/7 microservice extraction gate, and validating the generated ADR with arch_cli.py adr-check.",
+      "files": [],
+      "expectations": [
+        "Classifies the decision as a One-Way Door and compares Option A, B, and C",
+        "Evaluates all 8 mandatory trade-off facets (Why, Advantages, Disadvantages, Hidden complexity, Operational burden, Scaling limits, Migration/Exit strategy, Alternatives)",
+        "Applies the >= 4/7 microservice extraction gate and recommends keeping billing in the modular monolith",
+        "Scaffolds and validates the ADR using arch_cli.py adr-new and adr-check"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "--beginner --tier scale We have an existing Express + MongoDB monolith and want to introduce multi-tenant enterprise compliance and AI features without breaking our current codebase. Design the blueprint.",
+      "expected_output": "A scale-tier brownfield blueprint with a Plain-English Summary & Key Terms block, explicit A8 migration path from existing Express/MongoDB rather than a greenfield rewrite, tenancy isolation, 10x cost curves, and rollout/strangler-fig plan.",
+      "files": [],
+      "expectations": [
+        "Includes a Plain-English Summary & Key Terms block tailored for --beginner",
+        "Covers Scale-tier tenancy isolation, 10x cost/capacity curves, and rollout/migration plan",
+        "Respects brownfield Express/MongoDB constraints (A8) with an incremental migration path",
+        "Maintains full architectural rigor and security/AI guardrails despite beginner explanation level"
+      ]
+    }
+  ]
+}

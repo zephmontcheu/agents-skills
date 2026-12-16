@@ -1,0 +1,46 @@
+[
+  {
+    "name": "system-architect",
+    "description": "Make comparative software architecture decisions and write Architecture Decision Records (ADRs) comparing monolith vs microservices, data stores, queues vs durable workflows, and RAG vs agentic search vs single-loop agents; design system blueprints; and enforce build guardrails for Web/SaaS full-stack applications and AI/agent systems, including an optional step-by-step interactive browser wizard (--interactive). Use when evaluating architectural trade-offs, designing a system/domain/API/data/AI blueprint before building, or running an adversarial architecture and boundary review on a proposal, PR, or codebase. Defer repo AI-onboarding (AGENTS.md/CLAUDE.md setup), line-level code style reviews, low-level SQL query tuning, and vulnerability patching to dedicated skills."
+  },
+  {
+    "name": "project-agent-bootstrap",
+    "description": "Bootstraps, audits, and syncs a repository's AI-agent foundation for any stack (JS/TS, Python, Go, Rust, Java, monorepos): `AGENTS.md`, `CLAUDE.md`, and a shared `.agents/` folder (rules, skills, subagents, workflows) that Claude Code, Codex, Cursor, Gemini CLI, Antigravity and Copilot all pick up. Detects the stack and turns on matching modules: real-browser UI/UX testing for frontends, database-safety rules when an ORM or database client is found, an LLM-maintained wiki (`qmd`, via `wiki-init`), and a `graphify` code graph. Use it whenever the user wants to set up, onboard, or standardize a project for AI coding agents, write or refresh AGENTS.md/CLAUDE.md, add agent rules or skills to a repo, merge a legacy `.agent/` folder into `.agents/`, or audit why agents ignore a project's conventions, even if they don't name this skill."
+  },
+  {
+    "name": "wiki-init",
+    "description": "Creates an LLM-maintained wiki (Obsidian vault + qmd search) for a repository or a folder of documents, with a schema every agent reads, a task/anomaly backlog, and a first ingest of the existing docs. Use when the user wants to create a wiki for a repo, initialize a second brain, set up an Obsidian vault, build a project knowledge base, or document a project so AI agents keep it up to date, even if they don't say \"wiki\"."
+  },
+  {
+    "name": "hiring-panel",
+    "description": "Run a resume past a hiring panel of seven independent reviewers that try to reject it, tuned to the field (electrical, mechanical or software / computer science), the career level (student: internship, working student / Werkstudent, thesis; junior; senior) and the market (Germany/DACH or international), then rebuild it with every mistake fixed. Use when the user invokes hiring-panel (/hiring-panel, $hiring-panel or by name) with a resume (a file path or pasted text), optionally with --field ee|me|cs, --level student|junior|senior, --market de|intl and a job posting, or asks to run the hiring panel on a resume, CV or Lebenslauf."
+  },
+  {
+    "name": "advanced-skill-creator",
+    "description": "Create new skills, modify and improve existing skills, validate agentskills.io portability and security, and run multi-harness, multi-skill routing, multi-turn, MCP, and CI benchmark evaluations. Use when users want to build a skill from scratch, audit or harden an existing skill, compare skill performance, or optimize a skill's triggering description."
+  },
+  {
+    "name": "api-and-interface-design",
+    "description": "Guides stable API and interface design. Use when designing APIs, module boundaries, or any public interface. Use when creating REST or GraphQL endpoints, defining type contracts between modules, or establishing boundaries between frontend and backend."
+  },
+  {
+    "name": "security-and-hardening",
+    "description": "Hardens code against vulnerabilities. Use when handling user input, authentication, data storage, or external integrations. Use when building any feature that accepts untrusted data, manages user sessions, or interacts with third-party services. Use when auditing dependencies for known vulnerabilities, triaging package-manager audit findings, or assessing supply-chain risk in a new package. Use when personal data or privacy compliance (GDPR, CCPA) is involved."
+  },
+  {
+    "name": "supabase-postgres-best-practices",
+    "description": "Postgres performance optimization and best practices from Supabase. Use this skill when writing, reviewing, or optimizing Postgres queries, schema designs, or database configurations."
+  },
+  {
+    "name": "code-review-and-quality",
+    "description": "Conducts multi-axis code review. Use before merging any change. Use when reviewing code written by yourself, another agent, or a human. Use when you need to assess code quality across multiple dimensions before it enters the main branch."
+  },
+  {
+    "name": "context-engineering",
+    "description": "Optimizes agent context setup. Use when starting a new session, when agent output quality degrades, when switching between tasks, or when you need to configure rules files and context for a project."
+  },
+  {
+    "name": "documentation-and-adrs",
+    "description": "Records decisions and documentation. Use when making architectural decisions, changing public APIs, shipping features, or when you need to record context that future engineers and agents will need to understand the codebase."
+  }
+]

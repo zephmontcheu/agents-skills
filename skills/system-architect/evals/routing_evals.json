@@ -1,0 +1,119 @@
+{
+  "target_skill": "system-architect",
+  "cases": [
+    {
+      "id": "route-1",
+      "query": "Design a system blueprint for a multi-tenant SaaS web app with AI agent workflows before we start building",
+      "expected_skill": "system-architect",
+      "acceptable_skills": ["system-architect"],
+      "category": "should_win"
+    },
+    {
+      "id": "route-2",
+      "query": "Write an ADR comparing monolith vs microservices and queues vs durable workflows for our SaaS billing module",
+      "expected_skill": "system-architect",
+      "acceptable_skills": ["system-architect"],
+      "category": "should_win"
+    },
+    {
+      "id": "route-3",
+      "query": "Should we use RAG or agentic search with single-loop agents for our AI assistant architecture?",
+      "expected_skill": "system-architect",
+      "acceptable_skills": ["system-architect"],
+      "category": "should_win"
+    },
+    {
+      "id": "route-4",
+      "query": "Run an adversarial architecture and boundary review on this full-stack SaaS proposal",
+      "expected_skill": "system-architect",
+      "acceptable_skills": ["system-architect"],
+      "category": "should_win"
+    },
+    {
+      "id": "route-5",
+      "query": "Help me choose between data stores and enforce build guardrails for our new AI/agent system",
+      "expected_skill": "system-architect",
+      "acceptable_skills": ["system-architect"],
+      "category": "should_win"
+    },
+    {
+      "id": "route-6",
+      "query": "Check our codebase domain boundaries and design a walking skeleton blueprint for our SaaS MVP",
+      "expected_skill": "system-architect",
+      "acceptable_skills": ["system-architect"],
+      "category": "should_win"
+    },
+    {
+      "id": "collide-1",
+      "query": "Set up AGENTS.md and CLAUDE.md and standardize our .agents folder for AI coding agents",
+      "expected_skill": "project-agent-bootstrap",
+      "category": "neighbor_skill"
+    },
+    {
+      "id": "collide-2",
+      "query": "Run a hiring panel review on my software engineering resume for a senior role in Germany",
+      "expected_skill": "hiring-panel",
+      "category": "neighbor_skill"
+    },
+    {
+      "id": "collide-3",
+      "query": "Optimize slow Postgres queries and tune indexes in our Supabase database configuration",
+      "expected_skill": "supabase-postgres-best-practices",
+      "category": "neighbor_skill"
+    },
+    {
+      "id": "collide-4",
+      "query": "Audit dependencies for known vulnerabilities and harden user input handling against XSS",
+      "expected_skill": "security-and-hardening",
+      "category": "neighbor_skill"
+    },
+    {
+      "id": "collide-5",
+      "query": "Create an Obsidian vault wiki with qmd search for this repository",
+      "expected_skill": "wiki-init",
+      "category": "neighbor_skill"
+    },
+    {
+      "id": "collide-6",
+      "query": "Create a new agent skill from scratch, validate agentskills.io portability, and package it",
+      "expected_skill": "advanced-skill-creator",
+      "category": "neighbor_skill"
+    },
+    {
+      "id": "collide-7",
+      "query": "Define TypeScript type contracts and GraphQL endpoint schemas between our frontend and backend modules",
+      "expected_skill": "api-and-interface-design",
+      "category": "neighbor_skill"
+    },
+    {
+      "id": "collide-8",
+      "query": "Conduct a pre-merge code review of the changes on my current branch for readability and bugs",
+      "expected_skill": "code-review-and-quality",
+      "category": "neighbor_skill"
+    },
+    {
+      "id": "collide-9",
+      "query": "Optimize my agent context setup because output quality is degrading when switching between tasks",
+      "expected_skill": "context-engineering",
+      "category": "neighbor_skill"
+    },
+    {
+      "id": "collide-10",
+      "query": "Record changelog context and shipping documentation for the public API feature we just finished",
+      "expected_skill": "documentation-and-adrs",
+      "category": "neighbor_skill"
+    },
+    {
+      "id": "none-1",
+      "query": "What is the capital of France?",
+      "expected_skill": null,
+      "category": "no_skill"
+    },
+    {
+      "id": "none-2",
+      "query": "Convert 42 kilometers to miles",
+      "expected_skill": null,
+      "category": "no_skill"
+    }
+  ]
+}
