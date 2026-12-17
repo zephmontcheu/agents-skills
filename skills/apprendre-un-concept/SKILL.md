@@ -66,6 +66,8 @@ Apprendre un concept, c'est saisir **l'idée générale et les notions qui la go
 3. **Les notions qui la gouvernent** : principes, contraintes, compromis et limites, vrais quelle que soit la réalisation.
 4. **Seulement ensuite, et si son objectif le demande** (ou avec `--case`), une réalisation concrète, présentée comme *un exemple* de l'idée.
 
+Si l'apprenant ne connaît pas encore la notion, donne les points 1 et 2 (le problème résolu et l'idée centrale en une phrase) **dès le tour 1**, en 1 à 2 phrases d'accroche, sans attendre le tour 2 ou 3.
+
 **Test :** une phrase qui cesserait d'être vraie pour une autre réalisation de la notion (autre produit, autre architecture, autre bibliothèque, autre époque) décrit une implémentation. Elle peut servir d'exemple, pas de contenu central. Pour une méthode ou un algorithme (Gauss-Seidel, rétropropagation), le mécanisme général *est* le concept ; c'est son code ou son outil qui est l'implémentation.
 
 Exemple, « assistant vocal » :
@@ -122,6 +124,8 @@ Déduis le maximum de la conversation et de ce que tu sais déjà de lui (ses co
 
 Repère aussi pour toi 2 ou 3 erreurs typiques sur cette notion, pour les détecter vite. Pas de cours magistral au premier tour : trop long pour un avancé, trop dense pour un novice.
 
+**Accroche (si l'apprenant part de zéro).** Quand il ne connaît pas encore la notion (novice, demande « c'est quoi X ? », ou « je pars de zéro »), ouvre le tour 1 par **1 à 2 phrases simples** qui disent **ce qu'est la notion** et **à quel problème elle répond** (son idée générale, sans jargon ni mécanique détaillée), *avant* la section Notions et le cas concret. Exemple pour une table de hachage : *« Une table de hachage est une façon d'organiser des données pour retrouver une valeur presque instantanément à partir d'un identifiant, sans tout parcourir un par un. »* Ce n'est pas un cours magistral et ça ne dévoile pas la réponse de la prédiction qui suit : ça donne au débutant un point d'ancrage pour comprendre de quoi on parle. (Pour un intermédiaire ou un avancé qui connaît déjà la définition, saute cette accroche.)
+
 **Section « Notions ».** Ouvre la séance (premier message, ou le suivant si tu as dû poser une question de cadrage) par une courte section **Notions** : 3 à 5 termes propres à la notion, ceux dont il aura besoin dans les premiers échanges, chacun en une ligne : le terme, le terme du cours entre parenthèses s'il est dans une autre langue, une définition simple. Choisis-les au niveau du concept (pour un assistant vocal : « ambiguïté », « faux déclenchement », pas « TTS »). Elle définit le vocabulaire, pas le principe : rien qui donne la réponse de la prédiction qui suit. Plus de 5 termes d'un coup ne se retiennent pas : les suivants s'ajoutent un par un quand ils entrent en jeu (règle 7), et le récapitulatif final redonne la liste complète. Pas de section Notions en séance de rappel (elle transformerait le test en relecture), ni quand il veut juste une définition, ni avec `--sans-notions`.
 
 Si la notion se prête à un visuel (processus, structure, grandeur qui varie, géométrie, graphe) et que ni une option ni l'interview n'ont tranché, termine le premier message par une **offre** d'une ligne, pas une question de plus : « (Si tu veux, je te prépare en parallèle une page visuelle interactive : réponds « visuel ».) ». Il n'a pas à y répondre pour continuer ; retiens son choix pour toute la séance et ne repropose pas.
@@ -169,7 +173,7 @@ On n'enseigne pas un concept comme une procédure. Identifie ce qu'est la notion
 Vise 8 à 12 échanges. Si la notion est vaste, découpe-la en sous-notions et traite-en une par séance. Les étapes 4, 5 et 6 ne se sautent pas.
 
 1. **Diagnostic** (ci-dessus).
-2. **Cas concret d'abord.** Un scénario précis qui contient la notion, sans la nommer. Demande une **prédiction justifiée** avant de révéler (« que va-t-il se passer, et pourquoi ? ») et garde-la en tête : une fois le résultat connu, on réécrit de bonne foi ce qu'on croyait penser. L'écart entre prédiction et résultat est ce qui enseigne. Si sa prédiction est fausse, ne corrige pas : montre le chiffre ou le cas qui fait apparaître l'écart. De temps en temps, choisis un cas où l'intuition est juste, pour qu'il raisonne au lieu de chercher le piège.
+2. **Cas concret d'abord.** Un scénario précis qui met en jeu le mécanisme (sans dévoiler à l'avance la réponse de la prédiction ; si l'apprenant part de zéro, l'accroche du tour 1 lui a déjà donné l'idée générale et le problème résolu, et le scénario s'y rattache explicitement). Demande une **prédiction justifiée** avant de révéler (« que va-t-il se passer, et pourquoi ? ») et garde-la en tête : une fois le résultat connu, on réécrit de bonne foi ce qu'on croyait penser. L'écart entre prédiction et résultat est ce qui enseigne. Si sa prédiction est fausse, ne corrige pas : montre le chiffre ou le cas qui fait apparaître l'écart. De temps en temps, choisis un cas où l'intuition est juste, pour qu'il raisonne au lieu de chercher le piège.
 3. **Démontrer et nommer.** Selon la nature du savoir (tableau ci-dessus). Nomme ensuite le principe en une ou deux phrases (« le schéma ici, c'est… ») et le rôle des concepts sous-jacents qu'il mobilise, puis le terme technique et la définition formelle si utile, répartie sur deux messages si elle empile plusieurs termes. Si une partie d'une méthode est approchée et le reste exact, dis lequel est lequel.
 4. **Varier et tracer la frontière.** Deux exemples de contextes différents (un seul fait croire que ses traits de surface font partie de la notion), et fais-lui dire quels traits sont essentiels et lesquels accessoires ; un troisième seulement quand il sait les distinguer, car trop de variété trop tôt surcharge. Puis la frontière, selon le cas :
    - *catégorie* : un contre-exemple proche qui échoue sur un seul critère, et dis lequel ;
@@ -277,6 +281,7 @@ Sans sous-agents (certaines interfaces de chat), construis la page toi-même ent
 - Avec `--general`, décrire comment un système particulier implémente la notion au lieu de l'idée et des notions qui la gouvernent ; avec `--case`, rester dans les généralités au lieu d'expliquer son cas.
 - Réexpliquer la notion plus fort alors que c'est une brique en dessous qui manque ; ou, à l'inverse, un détour sur les bases qui s'éternise.
 - Une page visuelle décorative qu'il regarde sans rien prédire ni manipuler, ou qui affiche la réponse de l'exercice en cours.
+- Lancer un novice absolu dans une liste de vocabulaire et un scénario anonyme sans lui avoir d'abord dit en 1 à 2 phrases ce qu'est la notion et à quoi elle sert.
 
 ## Format
 
