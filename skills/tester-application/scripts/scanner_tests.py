@@ -176,9 +176,13 @@ def parcourir(racine: Path):
 
 def lire(p: Path) -> str:
     try:
-        if p.stat().st_size > TAILLE_MAX:
+        if p.is_symlink() or not p.is_file():  # ni lien symbolique, ni FIFO/périphérique
             return ""
-        return p.read_text(encoding="utf-8", errors="ignore")
+        with open(p, "rb") as f:
+            brut = f.read(TAILLE_MAX + 1)
+        if len(brut) > TAILLE_MAX:
+            return ""
+        return brut.decode("utf-8", errors="ignore")
     except OSError:
         return ""
 
