@@ -1,6 +1,6 @@
 # agents-skills
 
-Seven skills for AI coding agents. They work with Claude Code, Codex, Cursor, Gemini CLI, Antigravity, Copilot, OpenCode, and other agents that read `SKILL.md` folders.
+Eight skills for AI coding agents. They work with Claude Code, Codex, Cursor, Gemini CLI, Antigravity, Copilot, OpenCode, and other agents that read `SKILL.md` folders.
 
 ### Projects and code
 
@@ -10,6 +10,7 @@ Seven skills for AI coding agents. They work with Claude Code, Codex, Cursor, Ge
 | [`wiki-init`](skills/wiki-init/SKILL.md) | Creates a project wiki that agents keep up to date: an Obsidian vault with [`qmd`](https://www.npmjs.com/package/@tobilu/qmd) search, a backlog, and a first import of the existing docs. |
 | [`system-architect`](skills/system-architect/SKILL.md) | Helps with architecture decisions for web, SaaS, and AI projects: compares options and writes the decision record (ADR), designs a blueprint sized to the project, or reviews a design, PR, or codebase. |
 | [`advanced-skill-creator`](skills/advanced-skill-creator/SKILL.md) | Creates, checks, tests, and packages agent skills, with security audits and benchmarks on Claude Code and Antigravity CLI. |
+| [`securiser-application`](skills/securiser-application/SKILL.md) | Secures an application, software or service with defense in depth across seven axes (perimeter/network, client/application, identity/access, code/supply chain, runtime/isolation, data/crypto, detection/resilience/governance) and per target (web, API, mobile, desktop, AI agents/MCP). Modes: audit, harden, design, review, plan. Flags: `--axe`, `--cible`, `--palier`, `--mode`, `--conformite` (CRA, NIS2, DORA, GDPR, PCI DSS…), `--referentiel` (OWASP, ASVS, MASVS…). In French. |
 
 ### Learning, work, and planning
 
